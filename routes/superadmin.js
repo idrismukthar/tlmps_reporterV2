@@ -242,6 +242,158 @@ router.use((req, res, next) => {
   });
 });
 
+const isLocalStaffDatabase = () => process.env.LOCAL_ONLY === "true";
+const getSuperadminStaffCsrfToken = (req) => {
+  if (!req.session.superadminStaffCsrfToken) {
+    req.session.superadminStaffCsrfToken = crypto.randomBytes(32).toString("hex");
+  }
+  return req.session.superadminStaffCsrfToken;
+};
+const validSuperadminStaffCsrfToken = (req) => {
+  const expected = req.session.superadminStaffCsrfToken;
+  const supplied = String(req.body.csrf_token || "");
+  if (!expected || expected.length !== supplied.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(supplied));
+};
+
+router.get("/register-staff", (req, res) => {
+  if (!isLocalStaffDatabase()) {
+    return res
+      .status(503)
+      .send("Staff registration is local-only. Start the app with npm run start:local.");
+  }
+  db.all(
+    `SELECT staff_id, first_name, middle_name, last_name, staff_category,
+            phone_number, email, account_setup_approved, staff_code
+     FROM staff_members
+     ORDER BY staff_id DESC`,
+    [],
+    (error, staffMembers) => {
+      if (error) {
+        console.error("Unable to load local staff records:", error.message);
+        return res.status(500).send("Unable to load staff records.");
+      }
+      res.render("superadmin/register-staff", {
+        error: null,
+        success: req.query.registered === "1",
+        staff: {},
+        staffMembers: staffMembers || [],
+        csrfToken: getSuperadminStaffCsrfToken(req),
+      });
+    },
+  );
+});
+
+router.post("/register-staff", (req, res) => {
+  if (!isLocalStaffDatabase()) {
+    return res
+      .status(503)
+      .send("Staff registration is local-only. Start the app with npm run start:local.");
+  }
+  if (!validSuperadminStaffCsrfToken(req)) {
+    return res.status(403).send("This form expired. Reload the page and try again.");
+  }
+
+  const staff = {
+    first_name: String(req.body.first_name || "").trim(),
+    middle_name: String(req.body.middle_name || "").trim(),
+    last_name: String(req.body.last_name || "").trim(),
+    staff_category: String(req.body.staff_category || "").trim(),
+    phone_number: String(req.body.phone_number || "").replace(/[^\d+]/g, ""),
+    email: String(req.body.email || "").trim().toLowerCase(),
+  };
+  if (
+    !staff.first_name ||
+    !staff.last_name ||
+    !["Academic", "Non-academic"].includes(staff.staff_category) ||
+    !/^\+?\d{7,15}$/.test(staff.phone_number) ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(staff.email) ||
+    req.body.identity_verified !== "true"
+  ) {
+    return db.all(
+      `SELECT staff_id, first_name, middle_name, last_name, staff_category,
+              phone_number, email, account_setup_approved, staff_code
+       FROM staff_members ORDER BY staff_id DESC`,
+      [],
+      (listError, staffMembers) => {
+        if (listError) {
+          console.error("Unable to load local staff records:", listError.message);
+          return res.status(500).send("Unable to load staff records.");
+        }
+        res.status(400).render("superadmin/register-staff", {
+          error: "Enter valid staff details and confirm that you verified the staff member in person.",
+          success: false,
+          staff,
+          staffMembers: staffMembers || [],
+          csrfToken: getSuperadminStaffCsrfToken(req),
+        });
+      },
+    );
+  }
+
+  db.get(
+    `SELECT staff_id FROM staff_members
+     WHERE phone_number = ? OR LOWER(email) = LOWER(?)`,
+    [staff.phone_number, staff.email],
+    (lookupError, existingStaff) => {
+      if (lookupError) {
+        console.error("Local staff duplicate check failed:", lookupError.message);
+        return res.status(500).send("Unable to verify staff contact details.");
+      }
+      if (existingStaff) {
+        return res.status(409).send("A staff record already uses that phone number or email.");
+      }
+      db.run(
+        `INSERT INTO staff_members
+          (first_name, middle_name, last_name, staff_category, phone_number, email,
+           account_setup_approved)
+         VALUES (?, ?, ?, ?, ?, ?, 1)`,
+        [
+          staff.first_name,
+          staff.middle_name || null,
+          staff.last_name,
+          staff.staff_category,
+          staff.phone_number,
+          staff.email,
+        ],
+        (error) => {
+          if (error) {
+            console.error("Local staff registration failed:", error.message);
+            return res.status(500).send("Unable to save the staff record to the local database.");
+          }
+          res.redirect("/superadmin/register-staff?registered=1");
+        },
+      );
+    },
+  );
+});
+
+router.post("/staff/:staffId/approve", (req, res) => {
+  if (!isLocalStaffDatabase()) {
+    return res
+      .status(503)
+      .send("Staff account approval is local-only. Start the app with npm run start:local.");
+  }
+  if (!validSuperadminStaffCsrfToken(req)) {
+    return res.status(403).send("This form expired. Reload the page and try again.");
+  }
+  if (!/^\d+$/.test(String(req.params.staffId))) {
+    return res.status(400).send("Invalid staff record.");
+  }
+  db.run(
+    `UPDATE staff_members SET account_setup_approved = 1 WHERE staff_id = ?`,
+    [req.params.staffId],
+    function (error) {
+      if (error) {
+        console.error("Local staff approval failed:", error.message);
+        return res.status(500).send("Unable to approve the staff account.");
+      }
+      if (!this.changes) return res.status(404).send("Staff record not found.");
+      res.redirect("/superadmin/register-staff?approved=1");
+    },
+  );
+});
+
 // Dashboard
 router.get("/dashboard", (req, res) => {
   const attendanceOpenToken = crypto.randomBytes(32).toString("hex");
@@ -1099,10 +1251,7 @@ router.post("/student/:admission_no/edit", (req, res) => {
                       return res
                         .status(500)
                         .send("Update Error: " + updateErr.message);
-                    const redirectPath = parsedSessionId
-                      ? `/superadmin/sessions/${parsedSessionId}`
-                      : `/superadmin/student/${newAdmissionNo}`;
-                    res.redirect(redirectPath);
+                    res.redirect("/superadmin/all-students");
                   },
                 );
               });
