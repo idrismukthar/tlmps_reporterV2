@@ -17,6 +17,10 @@ const {
   defaultDatabasePath,
   importAttendance,
 } = require("../services/attendanceTransfer");
+const {
+  getSelectedSubjectIds,
+  saveStudentProfile,
+} = require("../services/studentEditor");
 const postgresActive =
   process.env.DB_DRIVER === "postgres" || Boolean(process.env.DATABASE_URL);
 
@@ -847,52 +851,109 @@ router.get("/student/:admission_no", (req, res) => {
 // Edit Student Profile
 router.get("/student/:admission_no/edit", (req, res) => {
   const adm = req.params.admission_no;
+  const requestedSessionId = String(req.query.session_id || "").trim();
+  const parsedSessionId = requestedSessionId ? Number(requestedSessionId) : null;
+  if (
+    requestedSessionId &&
+    (!Number.isSafeInteger(parsedSessionId) || parsedSessionId < 1)
+  ) {
+    return res.status(400).send("Invalid academic session");
+  }
+
   db.get(
     `SELECT * FROM students WHERE admission_no = ?`,
     [adm],
     (err, student) => {
+      if (err) return res.status(500).send("Student could not be loaded");
       if (!student) return res.status(404).send("Student Not Found");
-      const visibleStudent = exposeIdentifiers(student);
+      const renderEditor = (session) => {
+        const editorSession = session || {
+          session_id: "",
+          session_name: "Student Profile",
+        };
+        const visibleStudent = exposeIdentifiers({
+          ...student,
+          class_name:
+            (session && session.enrolled_class) || student.class_name,
+          department:
+            (session && session.enrolled_department) || student.department,
+        });
 
-      db.all(
-        `SELECT * FROM subjects ORDER BY subject_name ASC`,
-        [],
-        (subjectsErr, subjects) => {
-          db.all(
-            `SELECT subject_id FROM student_subject_selections WHERE admission_no = ?`,
-            [adm],
-            (selectionErr, selections) => {
-              const sessionId = req.query.session_id || "";
-              const renderEditor = (session) =>
+        db.all(
+          `SELECT * FROM subjects ORDER BY subject_name ASC`,
+          [],
+          (subjectsErr, subjects) => {
+            if (subjectsErr)
+              return res.status(500).send("Subjects could not be loaded");
+            getSelectedSubjectIds(
+              db,
+              adm,
+              editorSession.session_id || null,
+              (selectionErr, selectedSubjectIds) => {
+                if (selectionErr)
+                  return res
+                    .status(500)
+                    .send("Student subjects could not be loaded");
                 res.render("superadmin/register-student", {
                   student: visibleStudent,
                   subjects: subjects || [],
-                  selectedSubjectIds: (selections || []).map(
-                    (selection) => selection.subject_id,
-                  ),
+                  selectedSubjectIds,
                   states: nigeriaStates,
-                  session: session || {
-                    session_id: sessionId,
-                    session_name: "Student Profile",
-                  },
+                  session: editorSession,
                   editMode: true,
                   originalAdmissionNo: adm,
                 });
-              if (sessionId) {
-                db.get(
-                  `SELECT * FROM academic_sessions WHERE session_id = ?`,
-                  [sessionId],
-                  (sessionErr, session) => renderEditor(session),
-                );
-              } else {
-                db.get(
-                  `SELECT a.* FROM academic_sessions a JOIN academic_session_enrollments e ON e.session_id = a.session_id WHERE e.admission_no = ? ORDER BY a.session_id DESC LIMIT 1`,
-                  [adm],
-                  (sessionErr, session) => renderEditor(session),
-                );
-              }
-            },
-          );
+              },
+            );
+          },
+        );
+      };
+
+      const loadFallbackSession = () =>
+        db.get(
+          `SELECT * FROM academic_sessions
+           WHERE is_archived = 0 ORDER BY session_id DESC LIMIT 1`,
+          [],
+          (sessionErr, session) => {
+            if (sessionErr)
+              return res.status(500).send("Academic session could not be loaded");
+            renderEditor(session);
+          },
+        );
+
+      if (parsedSessionId) {
+        db.get(
+          `SELECT a.*, e.class_name AS enrolled_class,
+                  e.department AS enrolled_department
+           FROM academic_sessions a
+           LEFT JOIN academic_session_enrollments e
+             ON e.session_id = a.session_id AND e.admission_no = ?
+           WHERE a.session_id = ? AND a.is_archived = 0`,
+          [adm, parsedSessionId],
+          (sessionErr, session) => {
+            if (sessionErr)
+              return res.status(500).send("Academic session could not be loaded");
+            if (session) return renderEditor(session);
+            loadFallbackSession();
+          },
+        );
+        return;
+      }
+
+      db.get(
+        `SELECT a.*, e.class_name AS enrolled_class,
+                e.department AS enrolled_department
+         FROM academic_sessions a
+         JOIN academic_session_enrollments e ON e.session_id = a.session_id
+         WHERE e.admission_no = ? AND a.is_archived = 0
+           AND e.enrollment_status = 'Enrolled'
+         ORDER BY a.session_id DESC LIMIT 1`,
+        [adm],
+        (sessionErr, session) => {
+          if (sessionErr)
+            return res.status(500).send("Academic session could not be loaded");
+          if (session) return renderEditor(session);
+          loadFallbackSession();
         },
       );
     },
@@ -930,10 +991,42 @@ router.post("/student/:admission_no/edit", (req, res) => {
     if (!/^\d{5}$/.test(newAdmissionNo)) {
       return res.status(400).send("Admission number must be exactly 5 digits");
     }
+    if (!["JSS1", "JSS2", "JSS3", "SSS1", "SSS2", "SSS3"].includes(class_name)) {
+      return res.status(400).send("Please select a valid class");
+    }
+    const allowedDepartments = ["Science", "Commercial", "Humanities(Art)"];
+    if (class_name.startsWith("SSS") && !allowedDepartments.includes(department)) {
+      return res.status(400).send("Please select a valid department");
+    }
     if (nin && !/^\d{11}$/.test(nin))
       return res.status(400).send("NIN must contain exactly 11 digits");
     if (lassra && !/^LA-[A-Z0-9]{10}$/.test(lassra))
       return res.status(400).send("LASSRA must use the format LA- followed by 10 alphanumeric characters");
+    const sessionIdValue = String(session_id || "").trim();
+    const parsedSessionId = sessionIdValue ? Number(sessionIdValue) : null;
+    if (
+      sessionIdValue &&
+      (!Number.isSafeInteger(parsedSessionId) || parsedSessionId < 1)
+    ) {
+      return res.status(400).send("Invalid academic session");
+    }
+    const rawSubjectIds =
+      subject_ids == null
+        ? []
+        : Array.isArray(subject_ids)
+          ? subject_ids
+          : [subject_ids];
+    if (rawSubjectIds.some((id) => !/^\d+$/.test(String(id)))) {
+      return res.status(400).send("Invalid subject selection");
+    }
+    const selectedSubjectIds = rawSubjectIds.map(Number);
+    if (
+      selectedSubjectIds.some(
+        (subjectId) => !Number.isSafeInteger(subjectId) || subjectId < 1,
+      )
+    ) {
+      return res.status(400).send("Invalid subject selection");
+    }
     const selectedState = nigeriaStates.find(
       (state) => state.name === state_of_origin,
     );
@@ -942,9 +1035,11 @@ router.post("/student/:admission_no/edit", (req, res) => {
     }
 
     db.get(
-      `SELECT passport_url, nin_hash, lassra_hash, nin_encrypted, lassra_encrypted FROM students WHERE admission_no = ?`,
+      `SELECT * FROM students WHERE admission_no = ?`,
       [oldAdmissionNo],
       (findErr, student) => {
+        if (findErr)
+          return res.status(500).send("Student details could not be loaded");
         if (!student) return res.status(404).send("Student Not Found");
         const passportUrl = req.file
           ? `/uploads/${req.file.filename}`
@@ -953,6 +1048,8 @@ router.post("/student/:admission_no/edit", (req, res) => {
           `SELECT admission_no FROM students WHERE admission_no = ? AND admission_no != ?`,
           [newAdmissionNo, oldAdmissionNo],
           (duplicateErr, duplicate) => {
+            if (duplicateErr)
+              return res.status(500).send("Admission number could not be checked");
             if (duplicate)
               return res
                 .status(400)
@@ -964,64 +1061,50 @@ router.post("/student/:admission_no/edit", (req, res) => {
                   return res.status(500).send("LASSRA protection error");
                 const ninEncrypted = encryptIdentifier(nin);
                 const lassraEncrypted = encryptIdentifier(lassra);
-                db.serialize(() => {
-              db.run(
-                `UPDATE students SET admission_no = ?, surname = ?, middle_name = ?, last_name = ?, class_name = ?, department = ?, gender = ?, phone_number = ?, email = ?, address = ?, state_of_origin = ?, lga = ?, dob = ?, club = ?, society = ?, passport_url = ?, nin_hash = ?, lassra_hash = ?, nin_encrypted = ?, lassra_encrypted = ? WHERE admission_no = ?`,
-                [
-                  newAdmissionNo,
+                const updatedStudent = {
+                  admission_no: newAdmissionNo,
                   surname,
-                  middle_name,
+                  middle_name: middle_name || null,
                   last_name,
                   class_name,
-                  class_name.startsWith("SSS") ? department || null : null,
+                  department: class_name.startsWith("SSS") ? department : null,
                   gender,
                   phone_number,
-                  email,
+                  email: email || null,
                   address,
                   state_of_origin,
                   lga,
                   dob,
-                  club,
-                  society,
-                  passportUrl,
-                  ninHash || student.nin_hash || null,
-                  lassraHash || student.lassra_hash || null,
-                  ninEncrypted || student.nin_encrypted || null,
-                  lassraEncrypted || student.lassra_encrypted || null,
-                  oldAdmissionNo,
-                ],
-                (updateErr) => {
-                  if (updateErr)
-                    return res
-                      .status(500)
-                      .send("Update Error: " + updateErr.message);
-                  db.run(
-                    `UPDATE academic_session_enrollments SET admission_no = ?, class_name = ? WHERE admission_no = ?`,
-                    [newAdmissionNo, class_name, oldAdmissionNo],
-                  );
-                  db.run(
-                    `DELETE FROM student_subject_selections WHERE admission_no = ? AND session_id = ?`,
-                    [oldAdmissionNo, session_id],
-                  );
-                  if (subject_ids) {
-                    const selectedIds = Array.isArray(subject_ids)
-                      ? subject_ids
-                      : [subject_ids];
-                    const stmt = db.prepare(
-                      `INSERT OR IGNORE INTO student_subject_selections (admission_no, subject_id, session_id) VALUES (?, ?, ?)`,
-                    );
-                    selectedIds.forEach((id) =>
-                      stmt.run(newAdmissionNo, id, session_id),
-                    );
-                    stmt.finalize();
-                  }
-                  const redirectPath = session_id
-                    ? `/superadmin/sessions/${session_id}`
-                    : `/superadmin/student/${newAdmissionNo}`;
-                  res.redirect(redirectPath);
-                },
-              );
-                });
+                  club: club || null,
+                  society: society || null,
+                  passport_url: passportUrl,
+                  password_hash: student.password_hash,
+                  nin_hash: ninHash || student.nin_hash || null,
+                  lassra_hash: lassraHash || student.lassra_hash || null,
+                  nin_encrypted:
+                    ninEncrypted || student.nin_encrypted || null,
+                  lassra_encrypted:
+                    lassraEncrypted || student.lassra_encrypted || null,
+                };
+                saveStudentProfile(
+                  db,
+                  {
+                    oldAdmissionNo,
+                    student: updatedStudent,
+                    sessionId: parsedSessionId,
+                    subjectIds: selectedSubjectIds,
+                  },
+                  (updateErr) => {
+                    if (updateErr)
+                      return res
+                        .status(500)
+                        .send("Update Error: " + updateErr.message);
+                    const redirectPath = parsedSessionId
+                      ? `/superadmin/sessions/${parsedSessionId}`
+                      : `/superadmin/student/${newAdmissionNo}`;
+                    res.redirect(redirectPath);
+                  },
+                );
               });
             });
           },

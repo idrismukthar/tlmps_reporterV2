@@ -993,7 +993,7 @@
         }
 
         // Class Selection Logic: JSS vs SSS rules
-        function handleClassChange(selectedClass) {
+        function handleClassChange(selectedClass, preserveSelections = false) {
             if (!selectedClass) return;
             const isSenior = selectedClass.startsWith('SSS');
             const targetCategory = isSenior ? 'SSS' : 'JSS';
@@ -1029,7 +1029,8 @@
 
                 if (category === targetCategory) {
                     card.style.display = 'flex';
-                    
+                    if (preserveSelections) return;
+
                     if (isSenior) {
                         if (unit === 3) {
                             checkbox.checked = true; // 3-unit SSS subjects checked & compulsory!
@@ -1047,7 +1048,7 @@
                     }
                 } else {
                     card.style.display = 'none';
-                    checkbox.checked = false;
+                    if (!preserveSelections) checkbox.checked = false;
                 }
             });
         }
@@ -1071,7 +1072,10 @@
         // Restore draft on load if not editing
         restoreDraft();
 
-        handleClassChange(document.getElementById('classSelect').value);
+        handleClassChange(
+            document.getElementById('classSelect').value,
+            isEditMode,
+        );
         checkAdmissionPIN();
     </script>
 </body>
