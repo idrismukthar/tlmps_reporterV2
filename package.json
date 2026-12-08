@@ -4,7 +4,7 @@
   "description": "TLMPS School Portal",
   "main": "app.js",
   "engines": {
-    "node": ">=20.x"
+    "node": ">=22.0.0 <23.0.0"
   },
   "scripts": {
     "start": "node app.js",

@@ -30,7 +30,7 @@ services:
       - key: SUPABASE_STORAGE_BUCKET
         value: student-passports
       - key: NODE_VERSION
-        value: 22
+        value: 22.22.0
       - key: SESSION_SECRET
         generateValue: true
       - key: SUPERADMIN_PASSWORD
