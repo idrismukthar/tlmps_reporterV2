@@ -2,6 +2,7 @@
   var editMode = typeof editMode !== 'undefined' ? editMode : false;
   var student = typeof student !== 'undefined' ? student : {};
   var selectedSubjectIds = typeof selectedSubjectIds !== 'undefined' ? selectedSubjectIds : [];
+  var selectedSubjectIdSet = new Set(selectedSubjectIds.map(id => String(id)));
   var originalAdmissionNo = typeof originalAdmissionNo !== 'undefined' ? originalAdmissionNo : '';
   var errorMessage = typeof error !== 'undefined' ? error : null;
   var dupModal = typeof duplicateModal !== 'undefined' ? duplicateModal : null;
@@ -619,7 +620,7 @@
                     <div class="subject-grid">
                         <% subjects.forEach(sub => { %>
                             <div class="subject-item sub-card" data-category="<%= sub.level_category %>" data-unit="<%= sub.unit_weight %>">
-                                <input type="checkbox" name="subject_ids" value="<%= sub.subject_id %>" id="sub_<%= sub.subject_id %>" <%= selectedSubjectIds.includes(sub.subject_id) ? 'checked' : '' %>>
+                                <input type="checkbox" name="subject_ids" value="<%= sub.subject_id %>" id="sub_<%= sub.subject_id %>" <%= selectedSubjectIdSet.has(String(sub.subject_id)) ? 'checked' : '' %>>
                                 <label for="sub_<%= sub.subject_id %>" style="font-weight: normal; margin: 0; cursor: pointer;">
                                     <%= sub.subject_name %> 
                                     <% if (sub.level_category === 'SSS') { %>
