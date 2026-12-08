@@ -18,6 +18,7 @@
             <div class="error"><%= error %></div>
         <% } %>
         <form action="/superadmin/login" method="POST">
+            <input type="hidden" name="returnTo" value="<%= returnTo %>">
             <input type="password" name="password" placeholder="Enter Portal Password" required autofocus>
             <button type="submit">Access Dashboard</button>
         </form>

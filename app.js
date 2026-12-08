@@ -3,7 +3,7 @@ const express = require("express");
 const path = require("path");
 const fs = require("fs");
 const session = require("express-session");
-const SQLiteStore = require("connect-sqlite3")(session);
+const { createSessionStore } = require("./config/sessionStore");
 const rateLimit = require("./middleware/rate-limit");
 const swaggerUi = require("swagger-ui-express");
 const openApiDocument = require("./docs/openapi");
@@ -17,6 +17,7 @@ const uploadDirectory = process.env.UPLOAD_DIR
   : path.join(__dirname, "public/uploads");
 fs.mkdirSync(sessionDirectory, { recursive: true });
 fs.mkdirSync(uploadDirectory, { recursive: true });
+const sessionStore = createSessionStore(session, sessionDirectory);
 const bundledUploadDirectory = path.join(__dirname, "public/uploads");
 if (uploadDirectory !== bundledUploadDirectory && fs.existsSync(bundledUploadDirectory)) {
   for (const fileName of fs.readdirSync(bundledUploadDirectory)) {
@@ -52,11 +53,7 @@ app.use(
     secret: process.env.SESSION_SECRET || "tlmps_secret_key_2026",
     resave: false,
     saveUninitialized: false,
-    store: new SQLiteStore({
-      db: "sessions.sqlite",
-      dir: sessionDirectory,
-      concurrentDB: true,
-    }),
+    store: sessionStore.store,
     cookie: {
       httpOnly: true,
       sameSite: "lax",
@@ -112,7 +109,7 @@ const PORT = process.env.PORT || 3000;
 app.get("/health", (req, res) => {
   res.status(200).json({ status: "ok" });
 });
-app.listen(PORT, () => {
+const onServerStart = () => {
   const baseUrl = `http://localhost:${PORT}`;
   console.log(`\nTLMPS Academic Portal is running at ${baseUrl}\n`);
   console.log("Available routes:");
@@ -128,4 +125,10 @@ app.listen(PORT, () => {
   console.log(`  Subject Admin Login:  ${baseUrl}/admin/login`);
   console.log(`  Subject Admin Scores: ${baseUrl}/admin/scores`);
   console.log(`  API Documentation:    ${baseUrl}/api-docs\n`);
-});
+};
+sessionStore.ready
+  .then(() => app.listen(PORT, onServerStart))
+  .catch((error) => {
+    console.error("Could not initialize the session store:", error.message);
+    process.exitCode = 1;
+  });

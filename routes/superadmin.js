@@ -27,6 +27,7 @@ const {
   getSelectedSubjectIds,
   saveStudentProfile,
 } = require("../services/studentEditor");
+const { getSafeSuperadminReturnTo } = require("../services/superadminReturnTo");
 const postgresActive =
   process.env.DB_DRIVER === "postgres" || Boolean(process.env.DATABASE_URL);
 
@@ -38,7 +39,12 @@ const attendanceTransferUpload = multer({
 // Auth Protection
 const requireAuth = (req, res, next) => {
   if (req.session && req.session.isSuperAdmin) return next();
-  res.redirect("/superadmin/login");
+  const returnTo = getSafeSuperadminReturnTo(req.originalUrl);
+  res.redirect(
+    returnTo
+      ? `/superadmin/login?returnTo=${encodeURIComponent(returnTo)}`
+      : "/superadmin/login",
+  );
 };
 
 const formatDOBInWords = (dobStr) => {
@@ -181,28 +187,50 @@ router.get("/", (req, res) => {
 });
 
 router.get("/login", (req, res) =>
-  res.render("superadmin/login", { error: null }),
+  res.render("superadmin/login", {
+    error: null,
+    returnTo: getSafeSuperadminReturnTo(req.query.returnTo) || "",
+  }),
 );
 router.post("/login", (req, res) => {
-  const returnTo = String(req.body.returnTo || "");
+  const returnTo = getSafeSuperadminReturnTo(req.body.returnTo);
   const attendanceReturnPath = /^\/superadmin\/attendance(?:\/|$)/.test(returnTo)
     ? returnTo
     : null;
-  if (req.body.password === (process.env.SUPERADMIN_PASSWORD || "tlmps")) {
-    req.session.isSuperAdmin = true;
+  if (req.body.password !== (process.env.SUPERADMIN_PASSWORD || "tlmps")) {
     if (attendanceReturnPath) {
-      req.session.attendanceAccess = true;
-      return res.redirect(attendanceReturnPath);
+      return res.status(401).render("superadmin/attendance/reauth", {
+        returnTo: attendanceReturnPath,
+        error: "Incorrect superadmin password. Please try again.",
+      });
     }
-    res.redirect("/superadmin/dashboard");
-  } else if (attendanceReturnPath) {
-    res.status(401).render("superadmin/attendance/reauth", {
-      returnTo: attendanceReturnPath,
-      error: "Incorrect superadmin password. Please try again.",
+    return res.status(401).render("superadmin/login", {
+      error: "Invalid Password",
+      returnTo: returnTo || "",
     });
-  } else {
-    res.render("superadmin/login", { error: "Invalid Password" });
   }
+
+  req.session.regenerate((regenerateError) => {
+    if (regenerateError) {
+      console.error("Could not renew the superadmin session.");
+      return res.status(500).render("superadmin/login", {
+        error: "Unable to start your admin session. Please try again.",
+        returnTo: returnTo || "",
+      });
+    }
+    req.session.isSuperAdmin = true;
+    if (attendanceReturnPath) req.session.attendanceAccess = true;
+    req.session.save((saveError) => {
+      if (saveError) {
+        console.error("Could not save the authenticated superadmin session.");
+        return res.status(500).render("superadmin/login", {
+          error: "Unable to start your admin session. Please try again.",
+          returnTo: returnTo || "",
+        });
+      }
+      res.redirect(returnTo || "/superadmin/dashboard");
+    });
+  });
 });
 router.get("/logout", (req, res) => {
   req.session.destroy();
