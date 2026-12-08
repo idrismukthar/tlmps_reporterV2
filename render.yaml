@@ -15,6 +15,8 @@ services:
         value: production
       - key: DB_PATH
         value: /var/data/tlmps.db
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
       - key: DB_DRIVER
         value: postgres
       - key: DATABASE_URL
@@ -23,6 +25,10 @@ services:
         sync: false
       - key: SUPABASE_PUBLISHABLE_KEY
         sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: student-passports
       - key: NODE_VERSION
         value: 22
       - key: SESSION_SECRET

@@ -12,7 +12,7 @@
     "db:migrate:import": "node scripts/import-supabase-migration.js",
     "db:migrate:verify": "node scripts/verify-supabase-import.js",
     "db:auth:provision-students": "node scripts/provision-supabase-students.js",
-    "test": "node tests/studentAuth.test.js && node tests/studentPerformance.test.js && node tests/promotion.test.js && node tests/attendanceTransfer.test.js && node tests/attendanceSummary.test.js && node tests/exportAttendance.test.js && node tests/attendanceDates.test.js && node tests/studentEditor.test.js"
+    "test": "node tests/studentAuth.test.js && node tests/studentPerformance.test.js && node tests/promotion.test.js && node tests/attendanceTransfer.test.js && node tests/attendanceSummary.test.js && node tests/exportAttendance.test.js && node tests/attendanceDates.test.js && node tests/studentEditor.test.js && node tests/passportStorage.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.43.0",

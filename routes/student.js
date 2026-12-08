@@ -9,6 +9,7 @@ const {
 } = require("../services/studentAuth");
 const { calculatePromotionOutcome } = require("../services/promotion");
 const { getStudentAttendanceSummary } = require("../services/attendanceSummary");
+const { resolvePassportUrl } = require("../services/passportStorage");
 
 const renderLogin = (res, error = null, success = null) =>
   res.render("student/login", { error, success });
@@ -705,12 +706,24 @@ router.get("/profile", requireStudent, (req, res) => {
             const attendanceSummaries = buildAttendanceSummaries(
               attendanceRows,
             );
-            res.render("student/profile", {
-              student,
-              sessionSummaries,
-              sessions: sessionSummaries,
-              attendanceSummaries,
-            });
+            resolvePassportUrl(student.passport_url)
+              .then((passportUrl) =>
+                res.render("student/profile", {
+                  student: { ...student, passport_url: passportUrl },
+                  sessionSummaries,
+                  sessions: sessionSummaries,
+                  attendanceSummaries,
+                }),
+              )
+              .catch((storageErr) => {
+                console.error(
+                  "Could not display student passport:",
+                  storageErr.message,
+                );
+                res
+                  .status(503)
+                  .send("Student passport image is temporarily unavailable.");
+              });
           },
         );
       },

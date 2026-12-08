@@ -10,6 +10,12 @@ const bcrypt = require("bcryptjs");
 const multer = require("multer");
 const nigeriaStates = require("../static/states.json");
 const studentRoutes = require("./student");
+const {
+  deletePassportPhoto,
+  downloadPassportPhoto,
+  resolvePassportUrl,
+  storePassportPhoto,
+} = require("../services/passportStorage");
 const { getStudentAttendanceSummary } = require("../services/attendanceSummary");
 const { getNextAttendanceWeekday } = require("../services/attendanceDates");
 const {
@@ -773,6 +779,8 @@ router.get("/api/check-admission/:admission_no", (req, res) => {
 router.post("/register-student", (req, res) => {
   uploadPassport.single("passport")(req, res, (err) => {
     if (err) return res.status(400).send(`Upload Error: ${err.message}`);
+    if (!req.file)
+      return res.status(400).send("A passport photo is required to register a student.");
 
     const {
       session_id,
@@ -797,8 +805,6 @@ router.post("/register-student", (req, res) => {
     } = req.body;
 
     const lassra = String(submittedLassra || "").trim().toUpperCase();
-    const passport_url = req.file ? `/uploads/${req.file.filename}` : null;
-
     if (!session_id)
       return res.status(400).send("Academic session is required");
     if (!/^\d{5}$/.test(String(admission_no || "").trim()))
@@ -843,59 +849,77 @@ router.post("/register-student", (req, res) => {
         if (lassraErr) return res.status(500).send("LASSRA protection error");
         const ninEncrypted = encryptIdentifier(nin);
         const lassraEncrypted = encryptIdentifier(lassra);
-        db.run(
-          `INSERT INTO students (admission_no, surname, middle_name, last_name, class_name, department, gender, phone_number, email, address, state_of_origin, lga, dob, club, society, passport_url, nin_hash, lassra_hash, nin_encrypted, lassra_encrypted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            admission_no,
-            surname,
-            middle_name,
-            last_name,
-            class_name,
-            department || null,
-            gender,
-            phone_number,
-            email,
-            address,
-            state_of_origin,
-            lga,
-            dob,
-            club,
-            society,
-            passport_url,
-            ninHash,
-            lassraHash,
-            ninEncrypted,
-            lassraEncrypted,
-          ],
-          function (dbErr) {
-        if (dbErr)
-          return res.status(500).send("Registration Error: " + dbErr.message);
+        storePassportPhoto(req.file, String(admission_no).trim())
+          .then((passport_url) => {
+            db.run(
+              `INSERT INTO students (admission_no, surname, middle_name, last_name, class_name, department, gender, phone_number, email, address, state_of_origin, lga, dob, club, society, passport_url, nin_hash, lassra_hash, nin_encrypted, lassra_encrypted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              [
+                admission_no,
+                surname,
+                middle_name,
+                last_name,
+                class_name,
+                department || null,
+                gender,
+                phone_number,
+                email,
+                address,
+                state_of_origin,
+                lga,
+                dob,
+                club,
+                society,
+                passport_url,
+                ninHash,
+                lassraHash,
+                ninEncrypted,
+                lassraEncrypted,
+              ],
+              function (dbErr) {
+                if (dbErr) {
+                  deletePassportPhoto(passport_url).catch((deleteErr) =>
+                    console.error(
+                      "Failed to clean up uploaded passport:",
+                      deleteErr.message,
+                    ),
+                  );
+                  return res
+                    .status(500)
+                    .send("Registration Error: " + dbErr.message);
+                }
 
-        db.run(
-          `INSERT INTO academic_session_enrollments (session_id, admission_no, class_name) VALUES (?, ?, ?)`,
-          [session_id, admission_no, class_name],
-          (enrollmentErr) => {
-            if (enrollmentErr)
-              return res
-                .status(500)
-                .send("Enrolment Error: " + enrollmentErr.message);
-          },
-        );
+                db.run(
+                  `INSERT INTO academic_session_enrollments (session_id, admission_no, class_name) VALUES (?, ?, ?)`,
+                  [session_id, admission_no, class_name],
+                  (enrollmentErr) => {
+                    if (enrollmentErr)
+                      return res
+                        .status(500)
+                        .send("Enrolment Error: " + enrollmentErr.message);
+                  },
+                );
 
-        if (subject_ids) {
-          const selectedIds = Array.isArray(subject_ids)
-            ? subject_ids
-            : [subject_ids];
-          const stmt = db.prepare(
-            `INSERT OR IGNORE INTO student_subject_selections (admission_no, subject_id, session_id) VALUES (?, ?, ?)`,
-          );
-          selectedIds.forEach((id) => stmt.run(admission_no, id, session_id));
-          stmt.finalize();
-        }
+                if (subject_ids) {
+                  const selectedIds = Array.isArray(subject_ids)
+                    ? subject_ids
+                    : [subject_ids];
+                  const stmt = db.prepare(
+                    `INSERT OR IGNORE INTO student_subject_selections (admission_no, subject_id, session_id) VALUES (?, ?, ?)`,
+                  );
+                  selectedIds.forEach((id) =>
+                    stmt.run(admission_no, id, session_id),
+                  );
+                  stmt.finalize();
+                }
 
-        res.redirect(`/superadmin/sessions/${session_id}`);
-          },
-        );
+                res.redirect(`/superadmin/sessions/${session_id}`);
+              },
+            );
+          })
+          .catch((uploadErr) => {
+            console.error("Student passport upload failed:", uploadErr.message);
+            res.status(503).send(uploadErr.message);
+          });
       });
     });
       },
@@ -983,16 +1007,29 @@ router.get("/student/:admission_no", (req, res) => {
             const currentDept = (session && session.enrolled_department) || student.department;
             const visibleStudent = exposeIdentifiers(student);
 
-            res.render("superadmin/student-profile", {
-              student: {
-                ...visibleStudent,
-                class_name: currentClass,
-                department: currentDept,
-              },
-              session,
-              dobInWords: formatDOBInWords(student.dob),
-              enrolledSubjects: enrolledSubjects || [],
-            });
+            resolvePassportUrl(visibleStudent.passport_url)
+              .then((passportUrl) =>
+                res.render("superadmin/student-profile", {
+                  student: {
+                    ...visibleStudent,
+                    class_name: currentClass,
+                    department: currentDept,
+                    passport_url: passportUrl,
+                  },
+                  session,
+                  dobInWords: formatDOBInWords(student.dob),
+                  enrolledSubjects: enrolledSubjects || [],
+                }),
+              )
+              .catch((storageErr) => {
+                console.error(
+                  "Could not display student passport:",
+                  storageErr.message,
+                );
+                res
+                  .status(503)
+                  .send("Student passport image is temporarily unavailable.");
+              });
           },
         );
       });
@@ -1193,9 +1230,6 @@ router.post("/student/:admission_no/edit", (req, res) => {
         if (findErr)
           return res.status(500).send("Student details could not be loaded");
         if (!student) return res.status(404).send("Student Not Found");
-        const passportUrl = req.file
-          ? `/uploads/${req.file.filename}`
-          : student.passport_url;
         db.get(
           `SELECT admission_no FROM students WHERE admission_no = ? AND admission_no != ?`,
           [newAdmissionNo, oldAdmissionNo],
@@ -1213,47 +1247,83 @@ router.post("/student/:admission_no/edit", (req, res) => {
                   return res.status(500).send("LASSRA protection error");
                 const ninEncrypted = encryptIdentifier(nin);
                 const lassraEncrypted = encryptIdentifier(lassra);
-                const updatedStudent = {
-                  admission_no: newAdmissionNo,
-                  surname,
-                  middle_name: middle_name || null,
-                  last_name,
-                  class_name,
-                  department: class_name.startsWith("SSS") ? department : null,
-                  gender,
-                  phone_number,
-                  email: email || null,
-                  address,
-                  state_of_origin,
-                  lga,
-                  dob,
-                  club: club || null,
-                  society: society || null,
-                  passport_url: passportUrl,
-                  password_hash: student.password_hash,
-                  nin_hash: ninHash || student.nin_hash || null,
-                  lassra_hash: lassraHash || student.lassra_hash || null,
-                  nin_encrypted:
-                    ninEncrypted || student.nin_encrypted || null,
-                  lassra_encrypted:
-                    lassraEncrypted || student.lassra_encrypted || null,
-                };
-                saveStudentProfile(
-                  db,
-                  {
-                    oldAdmissionNo,
-                    student: updatedStudent,
-                    sessionId: parsedSessionId,
-                    subjectIds: selectedSubjectIds,
-                  },
-                  (updateErr) => {
-                    if (updateErr)
-                      return res
-                        .status(500)
-                        .send("Update Error: " + updateErr.message);
-                    res.redirect("/superadmin/all-students");
-                  },
-                );
+                storePassportPhoto(req.file, newAdmissionNo)
+                  .then((uploadedPassportUrl) => {
+                    const updatedStudent = {
+                      admission_no: newAdmissionNo,
+                      surname,
+                      middle_name: middle_name || null,
+                      last_name,
+                      class_name,
+                      department: class_name.startsWith("SSS")
+                        ? department
+                        : null,
+                      gender,
+                      phone_number,
+                      email: email || null,
+                      address,
+                      state_of_origin,
+                      lga,
+                      dob,
+                      club: club || null,
+                      society: society || null,
+                      passport_url:
+                        uploadedPassportUrl || student.passport_url,
+                      password_hash: student.password_hash,
+                      nin_hash: ninHash || student.nin_hash || null,
+                      lassra_hash: lassraHash || student.lassra_hash || null,
+                      nin_encrypted:
+                        ninEncrypted || student.nin_encrypted || null,
+                      lassra_encrypted:
+                        lassraEncrypted || student.lassra_encrypted || null,
+                    };
+                    saveStudentProfile(
+                      db,
+                      {
+                        oldAdmissionNo,
+                        student: updatedStudent,
+                        sessionId: parsedSessionId,
+                        subjectIds: selectedSubjectIds,
+                      },
+                      (updateErr) => {
+                        if (updateErr) {
+                          if (uploadedPassportUrl) {
+                            deletePassportPhoto(uploadedPassportUrl).catch(
+                              (deleteErr) =>
+                                console.error(
+                                  "Failed to clean up uploaded passport:",
+                                  deleteErr.message,
+                                ),
+                            );
+                          }
+                          return res
+                            .status(500)
+                            .send("Update Error: " + updateErr.message);
+                        }
+                        if (
+                          uploadedPassportUrl &&
+                          student.passport_url &&
+                          uploadedPassportUrl !== student.passport_url
+                        ) {
+                          deletePassportPhoto(student.passport_url).catch(
+                            (deleteErr) =>
+                              console.error(
+                                "Failed to remove replaced passport:",
+                                deleteErr.message,
+                              ),
+                          );
+                        }
+                        res.redirect("/superadmin/all-students");
+                      },
+                    );
+                  })
+                  .catch((uploadErr) => {
+                    console.error(
+                      "Student passport upload failed:",
+                      uploadErr.message,
+                    );
+                    res.status(503).send(uploadErr.message);
+                  });
               });
             });
           },
@@ -1315,7 +1385,9 @@ router.get("/download-pdf/:admission_no", (req, res) => {
            ORDER BY subject_name ASC`,
           [adm, targetSessionId, targetSessionId],
           (err, enrolledSubjects) => {
-            const doc = new PDFDocument({ margin: 40, size: "A4" });
+             downloadPassportPhoto(student.passport_url)
+               .then((passportImageBuffer) => {
+             const doc = new PDFDocument({ margin: 40, size: "A4" });
 
             const filename = `${student.admission_no}_${student.surname}_${student.last_name}_registration_form.pdf`;
 
@@ -1402,26 +1474,23 @@ router.get("/download-pdf/:admission_no", (req, res) => {
             .text(`Admission Number: ${student.admission_no}`);
 
           // Passport Image (Top Right Box)
-          if (student.passport_url) {
+          if (passportImageBuffer) {
             try {
-              const relativePath = student.passport_url.replace(
-                "/uploads/",
-                "",
+              doc
+                .roundedRect(465, 35, 90, 90, 4)
+                .strokeColor("#0d6efd")
+                .lineWidth(1.5)
+                .stroke();
+              doc.image(passportImageBuffer, 467, 37, {
+                width: 86,
+                height: 86,
+              });
+            } catch (imageErr) {
+              console.error(
+                "Could not embed student passport in PDF:",
+                imageErr.message,
               );
-              const fullPath = path.join(
-                __dirname,
-                "../public/uploads",
-                relativePath,
-              );
-              if (fs.existsSync(fullPath)) {
-                doc
-                  .roundedRect(465, 35, 90, 90, 4)
-                  .strokeColor("#0d6efd")
-                  .lineWidth(1.5)
-                  .stroke();
-                doc.image(fullPath, 467, 37, { width: 86, height: 86 });
-              }
-            } catch (e) {}
+            }
           }
 
           // Horizontal Accent Line
@@ -1555,7 +1624,17 @@ router.get("/download-pdf/:admission_no", (req, res) => {
           });
 
           doc.end();
-        },
+              })
+              .catch((storageErr) => {
+                console.error(
+                  "Could not load passport for student PDF:",
+                  storageErr.message,
+                );
+                res
+                  .status(503)
+                  .send("Student passport image is temporarily unavailable.");
+              });
+          },
       );
     },
   );
@@ -2141,23 +2220,35 @@ router.get("/attendance/:session_id/:term_id/class", (req, res) => {
                     record.status,
                   ]),
                 );
-                res.render("superadmin/attendance/table", {
-                  term,
-                  className,
-                  dates,
-                  selectedDate,
-                  displayAttendanceDateLong,
-                  dayMap,
-                  recordMap,
-                  students: students || [],
-                  hasExistingAttendance: (records || []).length > 0,
-                  canMarkSelectedDate: dates.includes(selectedDate),
-                  error: !dates.length
-                    ? "Set valid resumption and vacation dates for this term before recording attendance."
-                    : !dates.includes(selectedDate)
-                      ? "The default date is outside this term. Choose a weekday within the term to record attendance."
-                      : null,
-                });
+                Promise.all(
+                  (students || []).map(async (student) => ({
+                    ...student,
+                    passport_url: await resolvePassportUrl(student.passport_url),
+                  })),
+                )
+                  .then((studentsWithPassportUrls) =>
+                    res.render("superadmin/attendance/table", {
+                      term,
+                      className,
+                      dates,
+                      selectedDate,
+                      displayAttendanceDateLong,
+                      dayMap,
+                      recordMap,
+                      students: studentsWithPassportUrls,
+                      hasExistingAttendance: (records || []).length > 0,
+                      canMarkSelectedDate: dates.includes(selectedDate),
+                      error: !dates.length
+                        ? "Set valid resumption and vacation dates for this term before recording attendance."
+                        : !dates.includes(selectedDate)
+                          ? "The default date is outside this term. Choose a weekday within the term to record attendance."
+                          : null,
+                    }),
+                  )
+                  .catch((storageErr) => {
+                    console.error("Could not display attendance passports:", storageErr.message);
+                    res.status(503).send("Student passport images are temporarily unavailable.");
+                  });
               },
             );
           },
