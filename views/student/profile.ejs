@@ -52,6 +52,21 @@
         .attendance-summary-value { padding: 10px 5px; border-radius: 10px; background: rgba(255,255,255,.9); text-align: center; }
         .attendance-summary-value strong { display: block; color: var(--primary); font-size: 21px; }
         .attendance-summary-value span { display: block; margin-top: 4px; color: var(--mid-slate); font-size: 10px; font-weight: 800; line-height: 1.2; text-transform: uppercase; }
+        .contact-privacy-note { margin: 0 0 12px; color: var(--mid-slate); font-size: 13px; }
+        .contact-reveal-button { min-height: 44px; padding: 10px 14px; border: 0; border-radius: 9px; background: var(--primary); color: var(--white); font: inherit; font-weight: 700; cursor: pointer; }
+        .contact-reveal-button:disabled { cursor: wait; opacity: .7; }
+        .contact-value.is-hidden { filter: blur(5px); user-select: none; }
+        .attendance-summary-card { padding: 0; overflow: hidden; }
+        .attendance-summary-card > h4 { padding: 18px 18px 0; }
+        .attendance-summary-session { margin: -8px 18px 14px; color: var(--mid-slate); font-size: 12px; font-weight: 700; }
+        .attendance-summary-card .attendance-summary-values { margin: 0 18px 16px; }
+        .attendance-summary-details { padding: 12px 18px 16px; border-top: 1px solid rgba(59,28,86,.1); background: rgba(255,255,255,.55); }
+        .attendance-summary-details summary { color: var(--primary); font-weight: 700; cursor: pointer; }
+        .attendance-record-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; padding: 0; margin: 12px 0 0; list-style: none; }
+        .attendance-record-list li { display: flex; justify-content: space-between; gap: 8px; padding: 9px 10px; border-radius: 8px; background: var(--white); font-size: 12px; }
+        .attendance-record-status { font-weight: 800; }
+        .attendance-record-status.is-present { color: #15803d; }
+        .attendance-record-status.is-absent { color: #b91c1c; }
         @media (max-width: 991px) { .profile-content { padding: 86px 15px 32px; } .profile-main { width: 100%; padding: 0; } .profile-layout { margin: 0; } }
         @media (max-width: 600px) { .profile-content { padding: 74px 12px 28px; } .portal-topbar .portal-contact-btn { display: none; } .profile-main > .row { grid-template-columns: 1fr; gap: 14px; margin-bottom: 14px; } .profile-detail-card { padding: 17px; border-radius: 14px; } }
     </style>
@@ -95,14 +110,14 @@
                         <div class="profile-identity">
                             <img class="img-circle profile-img" 
                                  src="<%= student.passport_url || '/img/' + student.admission_no + '.jpg' %>" 
-                                 alt="<%= student.surname %>" 
-                                 onerror="this.src='/img/default-avatar.png';">
-                            <h4><%= student.surname %> <%= student.middle_name || '' %></h4>
+                                 alt="<%= student.surname %> <%= student.middle_name || '' %> <%= student.last_name %>"
+                                 onerror="this.onerror=null;this.src='/img/default-avatar.png';">
+                            <h4><%= student.surname %> <%= student.middle_name || '' %> <%= student.last_name %></h4>
                             <div class="profile-meta"><span><%= student.admission_no %></span><span class="profile-class"><%= student.class_name %></span></div>
                         </div>
                         <ul class="list-group student-nav-links" id="profile-student-nav">
                             <li class="list-group-item">
-                                <a href="/portal"><i class="fa fa-home"></i> Dashboard</a>
+                                <a href="/portal"><i class="fa fa-home"></i> My Results</a>
                             </li>
                             <li class="list-group-item">
                                 <a href="/audit"><i class="fa fa-bar-chart"></i> Performance Audit</a>
@@ -167,16 +182,18 @@
                                 <% } %>
                                 <div class="detail-row">
                                     <span class="detail-label">Phone Number:</span>
-                                    <span class="detail-value"><%= student.phone_number || 'Not Record' %></span>
+                                    <span class="detail-value contact-value is-hidden" data-contact-field="phone_number" aria-label="Contact detail hidden">********</span>
                                 </div>
                                 <div class="detail-row">
                                     <span class="detail-label">Email Address:</span>
-                                    <span class="detail-value"><%= student.email || 'Not Record' %></span>
+                                    <span class="detail-value contact-value is-hidden" data-contact-field="email" aria-label="Contact detail hidden">********</span>
                                 </div>
                                 <div class="detail-row">
                                     <span class="detail-label">Home Address:</span>
-                                    <span class="detail-value"><%= student.address || 'Not Record' %></span>
+                                    <span class="detail-value contact-value is-hidden" data-contact-field="address" aria-label="Contact detail hidden">********</span>
                                 </div>
+                                <p class="contact-privacy-note" data-contact-status aria-live="polite">Contact details are hidden until you choose to reveal them.</p>
+                                <button type="button" class="contact-reveal-button" data-contact-toggle>Reveal contact details</button>
                             </div>
                         </div>
                     </div>
@@ -254,16 +271,29 @@
 
                     <% if (attendanceSummaries && attendanceSummaries.length > 0) { %>
                         <section class="attendance-summary-section" aria-labelledby="attendance-summary-heading">
-                            <h3 class="attendance-summary-heading" id="attendance-summary-heading">Attendance Summary · 2026/2027</h3>
+                            <h3 class="attendance-summary-heading" id="attendance-summary-heading">Attendance by Term</h3>
                             <div class="attendance-summary-grid">
                                 <% attendanceSummaries.forEach(term => { %>
                                     <article class="attendance-summary-card">
                                         <h4><%= term.term_name %></h4>
+                                        <p class="attendance-summary-session"><%= term.session_name %></p>
                                         <div class="attendance-summary-values">
                                             <div class="attendance-summary-value"><strong><%= term.days_present %></strong><span>Days Present</span></div>
                                             <div class="attendance-summary-value"><strong><%= term.days_absent %></strong><span>Days Absent</span></div>
                                             <div class="attendance-summary-value"><strong><%= term.max_streak %></strong><span>Max Streak</span></div>
                                         </div>
+                                        <details class="attendance-summary-details">
+                                            <summary>View attendance dates<% if (term.attendance_rate !== null) { %> · <%= term.attendance_rate %>% present<% } %></summary>
+                                            <% if (term.attendance_records.length) { %>
+                                                <ul class="attendance-record-list">
+                                                    <% term.attendance_records.forEach(record => { %>
+                                                        <li><time datetime="<%= record.date %>"><%= record.date %></time><span class="attendance-record-status <%= record.status === 'P' ? 'is-present' : 'is-absent' %>"><%= record.status === 'P' ? 'Present' : 'Absent' %></span></li>
+                                                    <% }) %>
+                                                </ul>
+                                            <% } else { %>
+                                                <p>No attendance dates have been recorded for this term.</p>
+                                            <% } %>
+                                        </details>
                                     </article>
                                 <% }) %>
                             </div>
@@ -301,20 +331,6 @@
         </div>
     </footer>
 
-    <script>
-        const profileMenuToggle = document.querySelector('.student-menu-toggle');
-        const profileSidebar = document.getElementById('profile-sidebar');
-        profileMenuToggle.addEventListener('click', () => {
-            const isOpen = profileSidebar.classList.toggle('is-open');
-            profileMenuToggle.setAttribute('aria-expanded', String(isOpen));
-        });
-        document.addEventListener('click', (event) => {
-            if (window.innerWidth < 992 && profileSidebar.classList.contains('is-open') && !profileSidebar.contains(event.target) && !profileMenuToggle.contains(event.target)) {
-                profileSidebar.classList.remove('is-open');
-                profileMenuToggle.setAttribute('aria-expanded', 'false');
-            }
-        });
-
-    </script>
+    <script src="/js/student-navigation.js"></script>
 </body>
 </html>

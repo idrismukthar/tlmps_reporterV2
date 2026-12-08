@@ -23,7 +23,7 @@
 		<div class="portal-topbar">
 			<div class="portal-topbar-inner">
 				<a class="portal-topbar-brand" href="/portal">
-					<img src="/img/tlmps_llogo_compressed_no_bg.png" alt="TLMPS Logo" onerror="this.src='/img/tlmps_llogo_compressed_no_bg.png'">
+					<img src="/img/tlmps_llogo_compressed_no_bg.png" alt="TLMPS Logo">
 					<div class="portal-topbar-divider"></div>
 					<div class="portal-topbar-text">
 						<span class="portal-topbar-title">The Leaders Memorial Private School</span>
@@ -57,7 +57,7 @@
                             <img class="profile-hero-avatar" 
                                  src="<%= student.Passport || '/img/' + student.Admission_no + '.jpg' %>" 
                                  alt="<%= student.Name %>" 
-                                 onerror="this.src='/img/default-avatar.png';">
+                                 onerror="this.onerror=null;this.src='/img/default-avatar.png';">
                             <h4 class="profile-hero-name"><%= student.Name %></h4>
                             <span class="profile-hero-badge profile-hero-badge--admission"><%= student.Admission_no %></span>
                             <span class="profile-hero-badge profile-hero-badge--class"><%= student.Class %></span>
@@ -181,29 +181,6 @@
 	</div>
 
     <!-- Scripts -->
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-    <script>
-        const menuToggle = document.querySelector('.student-menu-toggle');
-        const studentDrawer = document.getElementById('student-drawer');
-        const studentNavLinks = document.querySelector('.student-nav-links');
-
-        menuToggle.addEventListener('click', () => {
-            const isOpen = studentDrawer.classList.toggle('is-open');
-            studentNavLinks.classList.toggle('is-open', isOpen);
-            menuToggle.setAttribute('aria-expanded', String(isOpen));
-        });
-
-        document.addEventListener('click', (event) => {
-            if (window.innerWidth < 992 && studentDrawer.classList.contains('is-open') && !studentDrawer.contains(event.target) && !menuToggle.contains(event.target)) {
-                studentDrawer.classList.remove('is-open');
-                studentNavLinks.classList.remove('is-open');
-                menuToggle.setAttribute('aria-expanded', 'false');
-            }
-        });
-
-        document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-US', {
-            weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'
-        });
-    </script>
+    <script src="/js/student-navigation.js"></script>
 </body>
 </html>

@@ -643,7 +643,13 @@ router.get("/dashboard", (req, res) => {
         Admission_no: student.admission_no,
         Class: enrollment.class_name,
         Sex: student.gender,
-        Passport: student.passport_url,
+        Passport: await resolvePassportUrl(student.passport_url).catch((error) => {
+          console.error(
+            "Could not resolve student passport image:",
+            error instanceof Error ? error.message : "unknown error",
+          );
+          return null;
+        }),
       });
       const reportScores = scores.map((score) => ({
         ...score,

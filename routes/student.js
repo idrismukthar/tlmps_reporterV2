@@ -10,6 +10,9 @@ const {
 const { calculatePromotionOutcome } = require("../services/promotion");
 const { getStudentAttendanceSummary } = require("../services/attendanceSummary");
 const { resolvePassportUrl } = require("../services/passportStorage");
+const {
+  buildAttendanceSummaries,
+} = require("../services/studentAttendanceDetails");
 
 const renderLogin = (res, error = null, success = null) =>
   res.render("student/login", { error, success });
@@ -88,51 +91,29 @@ const hasRecordedScore = (row) =>
 const hasCompleteTermScores = (rows) =>
   Array.isArray(rows) && rows.length > 0 && rows.every(hasRecordedScore);
 
-const buildAttendanceSummaries = (rows) => {
-  const terms = new Map();
-
-  (rows || []).forEach((row) => {
-    if (!terms.has(row.term_id)) {
-      terms.set(row.term_id, {
-        term_id: row.term_id,
-        term_name: row.term_name,
-        term_number: row.term_number,
-        records: new Map(),
-      });
-    }
-
-    if (row.attendance_date && row.status) {
-      terms.get(row.term_id).records.set(row.attendance_date, row.status);
-    }
-  });
-
-  return Array.from(terms.values()).map((term) => {
-    const statuses = Array.from(term.records.entries())
-      .sort(([firstDate], [secondDate]) =>
-        String(firstDate).localeCompare(String(secondDate)),
-      )
-      .map(([, status]) => status);
-    let currentStreak = 0;
-    let maxStreak = 0;
-
-    statuses.forEach((status) => {
-      if (status === "P") {
-        currentStreak += 1;
-        maxStreak = Math.max(maxStreak, currentStreak);
-      } else {
-        currentStreak = 0;
-      }
+const resolveStudentPassport = async (student) => {
+  let timeout;
+  try {
+    const passportPromise = resolvePassportUrl(student.passport_url);
+    const timeoutPromise = new Promise((_, reject) => {
+      timeout = setTimeout(
+        () => reject(new Error("Passport URL resolution timed out.")),
+        5000,
+      );
     });
-
     return {
-      term_id: term.term_id,
-      term_name: term.term_name,
-      term_number: term.term_number,
-      days_present: statuses.filter((status) => status === "P").length,
-      days_absent: statuses.filter((status) => status === "A").length,
-      max_streak: maxStreak,
+      ...student,
+      passport_url: await Promise.race([passportPromise, timeoutPromise]),
     };
-  });
+  } catch (error) {
+    console.error(
+      "Could not resolve student passport image:",
+      error instanceof Error ? error.message : "unknown error",
+    );
+    return { ...student, passport_url: null };
+  } finally {
+    clearTimeout(timeout);
+  }
 };
 
 const calculateGpa = (rows) => {
@@ -558,8 +539,9 @@ router.get("/logout", (req, res) => {
 router.get("/audit", requireStudent, (req, res) => {
   studentFor(req, (studentErr, student) => {
     if (studentErr || !student) return res.redirect("/logout");
+    const displayStudentPromise = resolveStudentPassport(student);
     db.all(
-      `SELECT a.session_id, a.session_name AS session, e.class_name AS class,
+        `SELECT a.session_id, a.session_name AS session, e.class_name AS class,
               sc.class_name AS score_class_name,
               t.term_id, t.term_name, t.term_number,
               ss.subject_id, sub.subject_name, sub.unit_weight,
@@ -602,12 +584,14 @@ router.get("/audit", requireStudent, (req, res) => {
            ORDER BY a.session_id ASC`,
           [student.admission_no],
           (summaryErr, auditData) => {
-            res.render("student/audit", {
-              student: legacyStudent(student),
-              auditData: summaryErr ? [] : auditData || [],
-              sessionSummaries: buildSessionPerformance(detailedRows),
-              auditMetrics: buildAuditMetrics(detailedRows),
-            });
+            displayStudentPromise.then((displayStudent) =>
+              res.render("student/audit", {
+                student: legacyStudent(displayStudent),
+                auditData: summaryErr ? [] : auditData || [],
+                sessionSummaries: buildSessionPerformance(detailedRows),
+                auditMetrics: buildAuditMetrics(detailedRows),
+              }),
+            );
           },
         );
       },
@@ -617,7 +601,12 @@ router.get("/audit", requireStudent, (req, res) => {
 
 router.get("/portal", requireStudent, (req, res) => {
   studentFor(req, (studentErr, student) => {
-    if (studentErr || !student) return res.redirect("/logout");
+    if (studentErr) {
+      console.error("Could not load student portal profile:", studentErr.message);
+      return res.status(500).send("Unable to load your student profile right now.");
+    }
+    if (!student) return res.redirect("/logout");
+    const displayStudentPromise = resolveStudentPassport(student);
     db.all(
       `SELECT a.session_id, a.session_name,
               COALESCE(NULLIF(MAX(TRIM(sc.class_name)), ''), e.class_name) AS class_name,
@@ -631,6 +620,12 @@ router.get("/portal", requireStudent, (req, res) => {
        ORDER BY a.session_id ASC`,
       [student.admission_no],
       (err, sessions) => {
+        if (err) {
+          console.error("Could not load student portal results:", err.message);
+          return res
+            .status(500)
+            .send("Unable to load your results right now. Please try again.");
+        }
         const normalizedSessions = (sessions || []).map((session) => ({
           ...session,
           terms: (session.term_list || "")
@@ -644,10 +639,12 @@ router.get("/portal", requireStudent, (req, res) => {
               };
             }),
         }));
-        res.render("student/portal", {
-          student: legacyStudent(student),
-          sessions: normalizedSessions,
-        });
+        displayStudentPromise.then((displayStudent) =>
+          res.render("student/portal", {
+            student: legacyStudent(displayStudent),
+            sessions: normalizedSessions,
+          }),
+        );
       },
     );
   });
@@ -656,6 +653,7 @@ router.get("/portal", requireStudent, (req, res) => {
 router.get("/profile", requireStudent, (req, res) => {
   studentFor(req, (studentErr, student) => {
     if (studentErr || !student) return res.redirect("/logout");
+    const displayStudentPromise = resolveStudentPassport(student);
     db.all(
       `SELECT a.session_id, a.session_name, e.class_name,
               sc.class_name AS score_class_name,
@@ -678,11 +676,20 @@ router.get("/profile", requireStudent, (req, res) => {
        ORDER BY a.session_id ASC, t.term_number ASC, sub.subject_name ASC`,
       [student.admission_no],
       (err, sessionRows) => {
+        if (err) {
+          console.error(
+            "Could not load student profile academic results:",
+            err.message,
+          );
+          return res
+            .status(500)
+            .send("Unable to load your academic profile right now.");
+        }
         const sessionSummaries = buildSessionPerformance(
-          err ? [] : sessionRows || [],
+          sessionRows || [],
         );
         db.all(
-          `SELECT t.term_id, t.term_name, t.term_number,
+          `SELECT s.session_name, t.term_id, t.term_name, t.term_number,
                   ar.attendance_date, ar.status
            FROM academic_sessions s
            JOIN academic_terms t ON t.session_id = s.session_id
@@ -690,40 +697,33 @@ router.get("/profile", requireStudent, (req, res) => {
              ON ar.term_id = t.term_id
             AND ar.admission_no = ?
             AND ar.status IN ('P', 'A')
-           WHERE s.session_name = ?
-             AND EXISTS (
+           WHERE EXISTS (
                SELECT 1
                FROM attendance_records opened
                WHERE opened.term_id = t.term_id
              )
-           ORDER BY t.term_number ASC, ar.attendance_date ASC`,
-          [student.admission_no, "2026/2027"],
+           ORDER BY s.session_id ASC, t.term_number ASC, ar.attendance_date ASC`,
+          [student.admission_no],
           (attendanceErr, attendanceRows) => {
             if (attendanceErr) {
+              console.error(
+                "Could not load student attendance summary:",
+                attendanceErr.message,
+              );
               return res.status(500).send("Unable to load attendance summary");
             }
 
             const attendanceSummaries = buildAttendanceSummaries(
               attendanceRows,
             );
-            resolvePassportUrl(student.passport_url)
-              .then((passportUrl) =>
-                res.render("student/profile", {
-                  student: { ...student, passport_url: passportUrl },
-                  sessionSummaries,
-                  sessions: sessionSummaries,
-                  attendanceSummaries,
-                }),
-              )
-              .catch((storageErr) => {
-                console.error(
-                  "Could not display student passport:",
-                  storageErr.message,
-                );
-                res
-                  .status(503)
-                  .send("Student passport image is temporarily unavailable.");
+            displayStudentPromise.then((displayStudent) => {
+              res.render("student/profile", {
+                student: displayStudent,
+                sessionSummaries,
+                sessions: sessionSummaries,
+                attendanceSummaries,
               });
+            });
           },
         );
       },
@@ -731,10 +731,34 @@ router.get("/profile", requireStudent, (req, res) => {
   });
 });
 
+router.get("/profile/contact-details", requireStudent, (req, res) => {
+  res.set("Cache-Control", "private, no-store");
+  res.set("Vary", "Cookie");
+  studentFor(req, (studentErr, student) => {
+    if (studentErr || !student) {
+      if (studentErr) {
+        console.error(
+          "Could not load authenticated student contact details:",
+          studentErr.message,
+        );
+        return res.status(500).json({ error: "Unable to load contact details." });
+      }
+      return res.status(404).json({ error: "Student record not found." });
+    }
+
+    res.json({
+      phone_number: student.phone_number || "Not recorded",
+      email: student.email || "Not recorded",
+      address: student.address || "Not recorded",
+    });
+  });
+});
+
 router.get("/view-result/:sessionId/:termId", requireStudent, (req, res) => {
   const { sessionId, termId } = req.params;
   studentFor(req, (studentErr, student) => {
     if (studentErr || !student) return res.redirect("/logout");
+    const displayStudentPromise = resolveStudentPassport(student);
     db.get(
       `SELECT a.*, e.class_name
        FROM academic_sessions a
@@ -1052,12 +1076,13 @@ router.get("/view-result/:sessionId/:termId", requireStudent, (req, res) => {
                                WHERE admission_no = ? AND session_id = ? AND term_id = ?`,
                               [student.admission_no, sessionId, termId],
                               (remarksErr, remarks) => {
-                                res.render("student/dashboard", {
+                                displayStudentPromise.then((displayStudent) =>
+                                  res.render("student/dashboard", {
                                   student: legacyStudent({
-                                    ...student,
-                                    class_name: resultClassName,
-                                    department:
-                                      enrollment.department || student.department,
+                                  ...displayStudent,
+                                  class_name: resultClassName,
+                                  department:
+                                    enrollment.department || student.department,
                                   }),
                                   session: enrollment.session_name,
                                   term: term.term_name,
@@ -1129,7 +1154,8 @@ router.get("/view-result/:sessionId/:termId", requireStudent, (req, res) => {
                                         ? ""
                                         : remarks.discipline,
                                   },
-                                });
+                                  }),
+                                );
                               },
                             );
                           })

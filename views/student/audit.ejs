@@ -5,7 +5,6 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="/css/style.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         /* Audit page — TLMPS student portal design system */
         .audit-page { background: var(--lilac); }
@@ -112,13 +111,13 @@
                 <div class="col-md-3" id="audit-sidebar">
                     <div class="sidebar-nav-v1">
                         <div class="audit-profile-card">
-                            <img class="img-circle profile-img" src="<%= student.Passport || '/img/default-avatar.png' %>" alt="<%= student.surname %>" onerror="this.src='/img/default-avatar.png';">
-                            <h4 class="audit-profile-name"><%= student.surname %> <%= student.middle_name || '' %></h4>
+                            <img class="img-circle profile-img" src="<%= student.Passport || '/img/default-avatar.png' %>" alt="<%= student.Name %>" onerror="this.onerror=null;this.src='/img/default-avatar.png';">
+                            <h4 class="audit-profile-name"><%= student.Name %></h4>
                             <div class="audit-profile-meta"><span><%= student.admission_no %></span><span class="audit-class"><%= student.class_name %></span></div>
                         </div>
                         <ul class="list-group student-nav-links" id="audit-student-nav">
                             <li class="list-group-item">
-                                <a href="/portal"><i class="fa fa-home"></i> View All My Results</a>
+                                <a href="/portal"><i class="fa fa-home"></i> My Results</a>
                             </li>
                             <li class="list-group-item active">
                                 <a href="/audit"><i class="fa fa-bar-chart"></i> Performance Audit</a>
@@ -286,21 +285,9 @@
         </div>
     </footer>
 
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="/js/student-navigation.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-        const auditHeaderToggle = document.querySelector('.student-menu-toggle');
-        const auditSidebar = document.getElementById('audit-sidebar');
-        auditHeaderToggle.addEventListener('click', () => {
-            const isOpen = auditSidebar.classList.toggle('is-open');
-            auditHeaderToggle.setAttribute('aria-expanded', String(isOpen));
-        });
-        document.addEventListener('click', (event) => {
-            if (window.innerWidth < 992 && auditSidebar.classList.contains('is-open') && !auditSidebar.contains(event.target) && !auditHeaderToggle.contains(event.target)) {
-                auditSidebar.classList.remove('is-open');
-                auditHeaderToggle.setAttribute('aria-expanded', 'false');
-            }
-        });
-
         const auditData = <%- JSON.stringify(auditData) %>;
         const labels = auditData.map(d => d.session.replace('_and_', '/'));
         const totalSubs = auditData.map(d => d.totalSubjects);

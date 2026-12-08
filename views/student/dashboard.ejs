@@ -60,7 +60,7 @@
 
     <div class="report-card" id="result-sheet">
         <div class="header">
-            <img src="/img/tlmps_llogo_compressed_no_bg.png" class="school-logo" onerror="this.src='/img/tlmps_llogo_compressed_no_bg.png'">
+            <img src="/img/tlmps_llogo_compressed_no_bg.png" class="school-logo">
             <div class="school-info">
                 <h2>THE LEADERS MEMORIAL PRIVATE SCHOOL</h2>
                 <p>Motto: We Nurture the Leaders of tomorrow</p>
@@ -69,7 +69,7 @@
             </div>
             <div class="photo-block">
                 <% if (isSeniorClass && departmentLabel) { %><div class="department-badge"><%= departmentLabel %></div><% } %>
-                <img src="<%= student.Passport || '/img/default-avatar.png' %>" class="student-photo" onerror="this.src='/img/default-avatar.png'">
+                <img src="<%= student.Passport || '/img/default-avatar.png' %>" class="student-photo" onerror="this.onerror=null;this.src='/img/default-avatar.png'">
             </div>
         </div>
 
