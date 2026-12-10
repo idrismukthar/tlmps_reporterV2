@@ -1,44 +1,169 @@
 <!doctype html>
 <html lang="en">
-<head><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="manifest" href="/site.webmanifest">
+<head>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><%= className %> Attendance Register</title>
-  <style>
-    :root{font-family:Arial,sans-serif;color:#172033;background:#f3f0fa}
-    *{box-sizing:border-box}body{margin:0}.top{background:#fff;padding:22px 4%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e7eb}.brand{font-size:22px;font-weight:900;color:#1e3a8a}.top a{color:#64748b;font-weight:700}.tabs{display:flex;background:#fff;border-bottom:1px solid #e5e7eb}.tabs a{flex:1;text-align:center;padding:16px;color:#64748b;font-weight:800;text-decoration:none}.tabs a.active{color:#2563eb;border-bottom:4px solid #2563eb;background:#eff6ff}
-    main{padding:22px 17px 70px}h1{margin:0 0 8px;font-size:34px}.summary{color:#64748b;font-size:13px;margin:0 0 18px}.notice{background:#fff7ed;border:1px solid #fdba74;border-radius:8px;padding:12px;color:#9a3412;font-weight:700}.register-wrap{overflow:auto;background:#fff;border:1px solid #ddd6fe;border-radius:10px;box-shadow:0 1px 3px #0001}.register{border-collapse:collapse;min-width:1050px;width:100%}th,td{border-bottom:1px solid #e5e7eb;text-align:center;white-space:nowrap}thead th{background:#3b1c56;color:#fff;font-size:13px;padding:8px 7px}.student-head{min-width:290px;text-align:left;background:#eff6ff;color:#1e3a8a;position:sticky;left:0;z-index:3}.admin-head{min-width:70px;background:#eff6ff!important;color:#1e3a8a!important}.week{font-size:14px;min-width:250px;border-right:3px solid #c4b5fd}.day{font-size:11px;min-width:46px}.day.holiday{background:#6d28d9}.student-section td{background:#1e3a8a;color:#fff;text-align:left;font-weight:900;padding:7px 9px;letter-spacing:.04em}.student-name{text-align:left!important;position:sticky;left:0;background:#fff;z-index:2;min-width:290px;padding:8px 9px;color:#1e3a8a;font-weight:900}.student-name small{display:inline-block;margin-left:7px;background:#e5e7eb;color:#64748b;border-radius:4px;padding:2px 5px;font-size:9px}.admin{text-align:left;color:#64748b;font-family:monospace;padding:8px 5px}.mark{font-size:20px;font-weight:900;padding:6px 4px}.present{color:#22c55e}.absent{color:#ef4444}.holiday-mark{color:#3b82f6}.week-end{border-right:3px solid #c4b5fd}.back{display:inline-block;margin-bottom:14px;color:#2563eb;font-weight:800;text-decoration:none}
-  </style>
+  <title><%= className %> Attendance Register - TLMPS</title>
+  <link rel="stylesheet" href="/css/attendance.css">
+  <link rel="stylesheet" href="/css/attendance-register.css">
 </head>
 <body>
-  <header class="top"><div class="brand">TLMPS ATTENDANCE</div><a href="/superadmin/attendance/<%= term.session_id %>/<%= term.term_id %>">← Classes</a></header>
-  <nav class="tabs"><a href="/superadmin/attendance/<%= term.session_id %>/<%= term.term_id %>/class?class_name=<%= encodeURIComponent(className) %>">Mark Attendance</a><a class="active" href="#">View Register</a></nav>
-  <main>
-    <a class="back" href="/superadmin/attendance/<%= term.session_id %>/<%= term.term_id %>/class?class_name=<%= encodeURIComponent(className) %>">← Back to daily attendance</a>
-    <h1>Attendance register</h1>
-    <p class="summary"><%= term.resumption_date || "—" %> through <%= term.vacation_date || "—" %>. ✓ = Present, ✕ = Absent, H = Holiday.</p>
-    <% if (error) { %><p class="notice"><%= error %></p><% } %>
-    <% if (weeks.length) { %>
-      <div class="register-wrap"><table class="register">
-        <thead>
-          <tr><th class="student-head" rowspan="2">STUDENT NAME</th><th class="admin-head" rowspan="2">ADMIN<br>NO</th><% weeks.forEach(week => { %><th class="week" colspan="<%= week.dates.length %>"><%= week.label %></th><% }) %></tr>
-          <tr><% weeks.forEach(week => week.dates.forEach(date => { const holiday = dayMap[date] && dayMap[date].is_holiday; %><th class="day <%= holiday ? 'holiday' : '' %>"><%= displayAttendanceDate(date).split(" ")[0] %><br><%= displayAttendanceDate(date).split(" ").slice(1).join(" ") %></th><% })) %></tr>
-        </thead>
-        <tbody>
-          <tr class="student-section"><td colspan="<%= 2 + weeks.reduce((total, week) => total + week.dates.length, 0) %>">MALE STUDENTS</td></tr>
-          <% maleStudents.concat(femaleStudents).forEach((student, studentIndex) => { if (studentIndex === maleStudents.length) { %>
-            <tr class="student-section"><td colspan="<%= 2 + weeks.reduce((total, week) => total + week.dates.length, 0) %>">FEMALE STUDENTS</td></tr>
-          <% } const fullName = [student.surname, student.middle_name, student.last_name].filter(Boolean).join(" "); %>
-            <tr>
-              <td class="student-name"><%= fullName %><small><%= student.class_name %></small></td><td class="admin"><%= student.admission_no %></td>
-              <% weeks.forEach(week => week.dates.forEach((date, index) => { const holiday = dayMap[date] && dayMap[date].is_holiday; const status = recordMap[date + ":" + student.admission_no]; %>
-                <td class="mark <%= holiday ? 'holiday-mark' : status === 'P' ? 'present' : status === 'A' ? 'absent' : '' %> <%= index === week.dates.length - 1 ? 'week-end' : '' %>"><%= holiday ? "H" : status === "P" ? "✓" : status === "A" ? "✕" : "—" %></td>
-              <% })) %>
-            </tr>
-          <% }) %>
-        </tbody>
-      </table></div>
+  <header class="attendance-topbar register-topbar">
+    <a class="attendance-brand" href="/superadmin/dashboard" aria-label="TLMPS dashboard">
+      <span class="brand-mark">T</span>
+      <span><strong>TLMPS</strong><small>ATTENDANCE</small></span>
+    </a>
+    <div class="term-heading">
+      <span><%= term.session_name %></span>
+      <span class="term-divider">/</span>
+      <strong><%= term.term_name %></strong>
+    </div>
+    <div class="topbar-actions">
+      <a class="back-link" href="/superadmin/attendance/<%= term.session_id %>/<%= term.term_id %>">All classes <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <nav class="tabs register-tabs" aria-label="Attendance views">
+    <a href="/superadmin/attendance/<%= term.session_id %>/<%= term.term_id %>/class?class_name=<%= encodeURIComponent(className) %>">Mark attendance</a>
+    <a class="active" href="#" aria-current="page">Attendance register</a>
+  </nav>
+
+  <main class="register-page">
+    <section class="register-hero">
+      <div>
+        <span class="eyebrow">CLASS ATTENDANCE</span>
+        <h1><%= className %> <span>register</span></h1>
+        <p><%= term.term_name %> · <%= term.session_name %> · <%= term.resumption_date || "Dates not set" %> to <%= term.vacation_date || "—" %></p>
+      </div>
+      <div class="register-hero-actions">
+        <a class="secondary-action" href="/superadmin/attendance/<%= term.session_id %>/<%= term.term_id %>/class?class_name=<%= encodeURIComponent(className) %>">
+          <span aria-hidden="true">←</span> Mark attendance
+        </a>
+        <a class="export-action" href="/superadmin/attendance/<%= term.session_id %>/<%= term.term_id %>/class/export?class_name=<%= encodeURIComponent(className) %>">
+          <span aria-hidden="true">↓</span> Download Excel
+        </a>
+      </div>
+    </section>
+
+    <% if (error) { %>
+      <p class="notice" role="alert"><%= error %></p>
     <% } %>
+
+    <section class="register-stats" aria-label="Attendance summary">
+      <article class="register-stat">
+        <span class="stat-icon stat-purple" aria-hidden="true">♙</span>
+        <div><small>ENROLLED STUDENTS</small><strong><%= analytics.studentSummaries.length %></strong><span>in this class</span></div>
+      </article>
+      <article class="register-stat">
+        <span class="stat-icon stat-lilac" aria-hidden="true">▦</span>
+        <div><small>SCHOOL DAYS</small><strong><%= analytics.expectedDates.length %></strong><span><%= dates.length - analytics.expectedDates.length %> holiday<%= dates.length - analytics.expectedDates.length === 1 ? "" : "s" %> excluded</span></div>
+      </article>
+      <article class="register-stat">
+        <span class="stat-icon stat-green" aria-hidden="true">✓</span>
+        <div><small>ATTENDANCE RATE</small><strong><%= analytics.overallAttendanceRate %>%</strong><span>of expected student-days</span></div>
+      </article>
+      <article class="register-stat">
+        <span class="stat-icon stat-amber" aria-hidden="true">◷</span>
+        <div><small>MARKING COMPLETION</small><strong><%= analytics.overallMarkingCompletion %>%</strong><span><%= analytics.statusTotals.present + analytics.statusTotals.absent %> of <%= analytics.expectedMarks %> marks entered</span></div>
+      </article>
+    </section>
+
+    <section class="register-card">
+      <div class="register-card-heading">
+        <div>
+          <span class="eyebrow">DAILY BREAKDOWN</span>
+          <h2>Student attendance</h2>
+          <p>Scroll across the dates to review the full term. Holidays are excluded from attendance percentages.</p>
+        </div>
+        <div class="register-legend" aria-label="Attendance key">
+          <span><i class="legend-dot legend-p"></i> Present</span>
+          <span><i class="legend-dot legend-a"></i> Absent</span>
+          <span><i class="legend-dot legend-h"></i> Holiday</span>
+          <span><i class="legend-dot legend-u"></i> Not marked</span>
+        </div>
+      </div>
+
+      <% if (weeks.length) { %>
+        <div class="register-wrap register-scroll">
+          <table class="register-table">
+            <thead>
+              <tr class="week-row">
+                <th class="sticky-student" rowspan="2">STUDENT</th>
+                <th class="sticky-admin" rowspan="2">ADMISSION NO.</th>
+                <% weeks.forEach((week) => { %><th class="week-heading" colspan="<%= week.dates.length %>"><%= week.label %></th><% }) %>
+                <th class="summary-column" rowspan="2">PRESENT</th>
+                <th class="summary-column" rowspan="2">ABSENT</th>
+                <th class="summary-column rate-column" rowspan="2">ATTENDANCE</th>
+              </tr>
+              <tr class="date-row">
+                <% weeks.forEach((week) => week.dates.forEach((date) => {
+                  const holiday = dayMap[date] && dayMap[date].is_holiday;
+                  const displayDate = displayAttendanceDate(date).split(" ");
+                %>
+                  <th class="date-heading <%= holiday ? 'holiday-heading' : '' %>">
+                    <span><%= displayDate[0] %></span><strong><%= displayDate.slice(1).join(" ") %></strong>
+                    <% if (holiday) { %><small>HOLIDAY</small><% } %>
+                  </th>
+                <% })) %>
+              </tr>
+            </thead>
+            <tbody>
+              <% [
+                { label: "Male students", students: maleStudents },
+                { label: "Female students", students: femaleStudents },
+                { label: "Unspecified gender", students: unspecifiedStudents },
+              ].forEach((group) => {
+                if (!group.students.length) return;
+              %>
+                <tr class="gender-row"><th colspan="<%= 2 + dates.length + 3 %>"><span><%= group.label %></span><small><%= group.students.length %> students</small></th></tr>
+                <% group.students.forEach((student) => {
+                  const summary = studentSummaryMap[student.admission_no];
+                  const fullName = [student.surname, student.middle_name, student.last_name].filter(Boolean).join(" ");
+                %>
+                  <tr class="student-row">
+                    <th scope="row" class="student-cell sticky-student">
+                      <span class="student-avatar"><%= student.surname ? student.surname.charAt(0).toUpperCase() : "S" %></span>
+                      <span class="student-identity"><strong><%= fullName %></strong><small><%= summary.normalizedGender %></small></span>
+                    </th>
+                    <td class="admission-cell sticky-admin"><%= student.admission_no %></td>
+                    <% weeks.forEach((week) => week.dates.forEach((date) => {
+                      const holiday = dayMap[date] && dayMap[date].is_holiday;
+                      const status = recordMap[date + ":" + student.admission_no];
+                      const label = holiday ? "Holiday" : status === "P" ? "Present" : status === "A" ? "Absent" : "Not marked";
+                    %>
+                      <td class="status-cell">
+                        <span class="status-mark <%= holiday ? 'status-holiday' : status === 'P' ? 'status-present' : status === 'A' ? 'status-absent' : 'status-unmarked' %>" title="<%= label %>"><%= holiday ? "H" : status === "P" ? "P" : status === "A" ? "A" : "—" %></span>
+                      </td>
+                    <% })) %>
+                    <td class="total-cell total-present"><%= summary.present %></td>
+                    <td class="total-cell total-absent"><%= summary.absent %></td>
+                    <td class="rate-cell">
+                      <strong><%= summary.attendanceRate %>%</strong>
+                      <span class="rate-track"><i style="width:<%= summary.attendanceRate %>%"></i></span>
+                    </td>
+                  </tr>
+                <% }) %>
+              <% }) %>
+              <% if (!maleStudents.length && !femaleStudents.length && !unspecifiedStudents.length) { %>
+                <tr><td class="no-students" colspan="<%= 2 + dates.length + 3 %>">No enrolled students were found for <%= className %>.</td></tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      <% } else { %>
+        <div class="no-dates">
+          <span aria-hidden="true">▦</span>
+          <strong>No school days to display</strong>
+          <p>Set valid resumption and vacation dates for this term to view the register.</p>
+        </div>
+      <% } %>
+
+      <footer class="register-footnote">
+        <span><strong>P</strong> Present</span><span><strong>A</strong> Absent</span><span><strong>H</strong> Holiday</span><span><strong>—</strong> Not marked</span>
+        <a href="/superadmin/attendance/<%= term.session_id %>/<%= term.term_id %>/class/export?class_name=<%= encodeURIComponent(className) %>">Export this register <span aria-hidden="true">→</span></a>
+      </footer>
+    </section>
   </main>
 </body>
 </html>

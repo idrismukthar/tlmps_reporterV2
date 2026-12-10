@@ -19,6 +19,10 @@ const {
 const { getStudentAttendanceSummary } = require("../services/attendanceSummary");
 const { getNextAttendanceWeekday } = require("../services/attendanceDates");
 const {
+  buildAttendanceAnalytics,
+  createAttendanceWorkbook,
+} = require("../services/attendanceWorkbook");
+const {
   AttendanceTransferError,
   defaultDatabasePath,
   importAttendance,
@@ -2143,6 +2147,80 @@ router.get("/attendance/:session_id/:term_id", (req, res) => {
   });
 });
 
+router.get("/attendance/:session_id/:term_id/class/export", (req, res) => {
+  const className = String(req.query.class_name || "").trim();
+  if (!className) return res.status(400).send("Choose a class to export.");
+  attendanceTerm(req.params.session_id, req.params.term_id, (termErr, term) => {
+    if (termErr) return res.status(500).send("Attendance term could not be loaded");
+    if (!term) return res.status(404).send("Academic Term Not Found");
+    const dates = weekdayDates(term.resumption_date, term.vacation_date);
+    db.all(
+      `SELECT e.admission_no, e.class_name, s.surname, s.middle_name, s.last_name, s.gender
+       FROM academic_session_enrollments e
+       JOIN students s ON s.admission_no = e.admission_no
+       WHERE e.session_id = ? AND e.class_name = ? AND e.enrollment_status = 'Enrolled'
+       ORDER BY CASE WHEN UPPER(COALESCE(s.gender, '')) IN ('M', 'MALE') THEN 0
+                     WHEN UPPER(COALESCE(s.gender, '')) IN ('F', 'FEMALE') THEN 1 ELSE 2 END,
+                s.surname, s.middle_name, s.last_name, e.admission_no`,
+      [term.session_id, className],
+      (studentsErr, students) => {
+        if (studentsErr) return res.status(500).send("Attendance students could not be loaded");
+        db.all(
+          `SELECT attendance_date, is_holiday, holiday_name
+           FROM attendance_days WHERE term_id = ?`,
+          [term.term_id],
+          (daysErr, dayRows) => {
+            if (daysErr) return res.status(500).send("Attendance days could not be loaded");
+            db.all(
+              `SELECT r.attendance_date, r.admission_no, r.status
+               FROM attendance_records r
+               JOIN academic_session_enrollments e
+                 ON e.session_id = ? AND e.admission_no = r.admission_no
+                 AND e.class_name = ? AND e.enrollment_status = 'Enrolled'
+               WHERE r.term_id = ?`,
+              [term.session_id, className, term.term_id],
+              (recordsErr, records) => {
+                if (recordsErr) return res.status(500).send("Attendance records could not be loaded");
+                const dayMap = Object.fromEntries(
+                  (dayRows || []).map((day) => [day.attendance_date, day]),
+                );
+                const recordMap = Object.fromEntries(
+                  (records || []).map((record) => [
+                    `${record.attendance_date}:${record.admission_no}`,
+                    record.status,
+                  ]),
+                );
+                createAttendanceWorkbook(
+                  { term, className, students: students || [], dates, dayMap, recordMap },
+                  (workbookErr, result) => {
+                    if (workbookErr) {
+                      console.error("Could not export attendance workbook:", workbookErr.message);
+                      return res.status(500).send("Attendance workbook could not be generated.");
+                    }
+                    const safeClassName = className
+                      .replace(/[^a-z0-9_-]+/gi, "_")
+                      .replace(/^_+|_+$/g, "")
+                      .slice(0, 60) || "Class";
+                    res.setHeader(
+                      "Content-Type",
+                      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    );
+                    res.setHeader(
+                      "Content-Disposition",
+                      `attachment; filename="Attendance_${safeClassName}_${term.term_id}.xlsx"`,
+                    );
+                    return res.send(result.workbook);
+                  },
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  });
+});
+
 router.get("/attendance/:session_id/:term_id/class", (req, res) => {
   const className = String(req.query.class_name || "").trim();
   attendanceTerm(req.params.session_id, req.params.term_id, (err, term) => {
@@ -2188,6 +2266,18 @@ router.get("/attendance/:session_id/:term_id/class", (req, res) => {
                       record.status,
                     ]),
                   );
+                  const analytics = buildAttendanceAnalytics({
+                    students: registerStudents || [],
+                    dates,
+                    dayMap,
+                    recordMap,
+                  });
+                  const studentSummaryMap = Object.fromEntries(
+                    analytics.studentSummaries.map((student) => [
+                      student.admission_no,
+                      student,
+                    ]),
+                  );
                   const weeks = [];
                   for (let index = 0; index < dates.length; index += 5) {
                     const weekDates = dates.slice(index, index + 5);
@@ -2204,11 +2294,18 @@ router.get("/attendance/:session_id/:term_id/class", (req, res) => {
                     displayAttendanceDate,
                     dayMap,
                     recordMap,
+                    analytics,
+                    studentSummaryMap,
                     maleStudents: (registerStudents || []).filter((student) =>
                       ["M", "MALE"].includes(String(student.gender || "").toUpperCase()),
                     ),
                     femaleStudents: (registerStudents || []).filter((student) =>
-                      !["M", "MALE"].includes(String(student.gender || "").toUpperCase()),
+                      ["F", "FEMALE"].includes(String(student.gender || "").toUpperCase()),
+                    ),
+                    unspecifiedStudents: (registerStudents || []).filter((student) =>
+                      !["M", "MALE", "F", "FEMALE"].includes(
+                        String(student.gender || "").toUpperCase(),
+                      ),
                     ),
                     error: dates.length ? null : "Set valid resumption and vacation dates for this term before viewing the register.",
                   });
