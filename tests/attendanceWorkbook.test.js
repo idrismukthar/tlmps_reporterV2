@@ -104,6 +104,10 @@ createWorkbook()
       assert.doesNotMatch(zip.file(fileName).asText(), /Table!/);
     });
     assert.match(zip.file("xl/worksheets/sheet4.xml").asText(), /autoFilter/);
+    assert.match(
+      zip.file("xl/worksheets/sheet4.xml").asText(),
+      /pane xSplit="2" ySplit="4" topLeftCell="C5" activePane="bottomRight" state="frozen"/,
+    );
 
     const emptyResult = await new Promise((resolve, reject) => {
       createAttendanceWorkbook(
@@ -127,7 +131,7 @@ createWorkbook()
       {
         term: { ...term, session_id: 4 },
         className: "SSS1",
-        weeks: [{ dates, label: "Week 1" }],
+        weeks: [{ number: 1, dates, label: "Week 1" }],
         dates,
         displayAttendanceDate: (date) => `Tue ${date.slice(8)}`,
         dayMap,
@@ -144,6 +148,8 @@ createWorkbook()
     );
     assert.match(registerHtml, /Download Excel/);
     assert.match(registerHtml, /1 holiday/);
+    assert.match(registerHtml, /data-week-jump="1"/);
+    assert.match(registerHtml, /data-week-heading="1"/);
     console.log("Attendance workbook and analytics tests passed.");
   })
   .catch((error) => {

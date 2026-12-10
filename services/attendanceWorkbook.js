@@ -193,7 +193,10 @@ const buildAttendanceAnalytics = ({ students, dates, dayMap, recordMap }) => {
   };
 };
 
-const makeSheetXml = (rows, { headerRow = 1, autoFilter = true } = {}) => {
+const makeSheetXml = (
+  rows,
+  { headerRow = 1, freezeColumns = 0, autoFilter = true } = {},
+) => {
   const maxColumns = Math.max(1, ...rows.map((row) => row.length));
   const maxRows = Math.max(1, rows.length);
   const cells = rows
@@ -222,10 +225,15 @@ const makeSheetXml = (rows, { headerRow = 1, autoFilter = true } = {}) => {
   const filter = autoFilter && maxRows >= headerRow
     ? `<autoFilter ref="A${headerRow}:${columnName(maxColumns)}${maxRows}"/>`
     : "";
+  const topLeftCell = `${columnName(freezeColumns + 1)}${headerRow + 1}`;
+  const activePane = freezeColumns > 0 ? "bottomRight" : "bottomLeft";
+  const selections = freezeColumns > 0
+    ? `<selection pane="topRight"/><selection pane="bottomLeft"/><selection pane="bottomRight" activeCell="${topLeftCell}" sqref="${topLeftCell}"/>`
+    : `<selection pane="bottomLeft" activeCell="${topLeftCell}" sqref="${topLeftCell}"/>`;
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <dimension ref="A1:${columnName(maxColumns)}${maxRows}"/>
-<sheetViews><sheetView workbookViewId="0"><pane ySplit="${headerRow}" topLeftCell="A${headerRow + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<sheetViews><sheetView workbookViewId="0"><pane${freezeColumns ? ` xSplit="${freezeColumns}"` : ""} ySplit="${headerRow}" topLeftCell="${topLeftCell}" activePane="${activePane}" state="frozen"/>${selections}</sheetView></sheetViews>
 <sheetFormatPr defaultRowHeight="18"/><cols>${widths}</cols><sheetData>${cells}</sheetData>${filter}<pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>
 </worksheet>`;
 };
@@ -264,11 +272,11 @@ const addDataWorksheets = (buffer, sheets) => {
   const newRelationships = [];
   const newOverrides = [];
 
-  sheets.forEach(({ name, rows, headerRow }) => {
+  sheets.forEach(({ name, rows, headerRow, freezeColumns }) => {
     const id = sheetId++;
     const relId = `rId${relationshipId++}`;
     const fileName = `xl/worksheets/sheet${id}.xml`;
-    zip.file(fileName, makeSheetXml(rows, { headerRow }));
+    zip.file(fileName, makeSheetXml(rows, { headerRow, freezeColumns }));
     newSheets.push(`<sheet name="${escapeXml(name)}" sheetId="${id}" r:id="${relId}"/>`);
     newRelationships.push(
       `<Relationship Id="${relId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${id}.xml"/>`,
@@ -595,7 +603,12 @@ const createAttendanceWorkbook = (
               );
               const workbook = addDataWorksheets(chartsWithLine, [
                 { name: "Overview", rows: summaryRows, headerRow: 2 },
-                { name: "Attendance Register", rows: registerRows, headerRow: 4 },
+                {
+                  name: "Attendance Register",
+                  rows: registerRows,
+                  headerRow: 4,
+                  freezeColumns: 2,
+                },
                 { name: "Daily Summary", rows: dailyRows, headerRow: 1 },
                 { name: "Student Summary", rows: studentRows, headerRow: 1 },
                 { name: "Monthly Summary", rows: monthlyRows, headerRow: 1 },

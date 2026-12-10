@@ -74,7 +74,7 @@
         <div>
           <span class="eyebrow">DAILY BREAKDOWN</span>
           <h2>Student attendance</h2>
-          <p>Scroll across the dates to review the full term. Holidays are excluded from attendance percentages.</p>
+          <p>Scroll horizontally through each week. Student details stay fixed while you browse. Holidays are excluded from attendance percentages.</p>
         </div>
         <div class="register-legend" aria-label="Attendance key">
           <span><i class="legend-dot legend-p"></i> Present</span>
@@ -85,13 +85,20 @@
       </div>
 
       <% if (weeks.length) { %>
+        <nav class="week-jumps" aria-label="Jump to a week">
+          <span>JUMP TO</span>
+          <% weeks.forEach((week) => { %>
+            <button type="button" class="week-jump" data-week-jump="<%= week.number %>">Week <%= week.number %></button>
+          <% }) %>
+          <span class="scroll-hint">← Scroll sideways to see more dates →</span>
+        </nav>
         <div class="register-wrap register-scroll">
           <table class="register-table">
             <thead>
               <tr class="week-row">
                 <th class="sticky-student" rowspan="2">STUDENT</th>
                 <th class="sticky-admin" rowspan="2">ADMISSION NO.</th>
-                <% weeks.forEach((week) => { %><th class="week-heading" colspan="<%= week.dates.length %>"><%= week.label %></th><% }) %>
+                <% weeks.forEach((week) => { %><th class="week-heading" colspan="<%= week.dates.length %>" data-week-heading="<%= week.number %>"><%= week.label %></th><% }) %>
                 <th class="summary-column" rowspan="2">PRESENT</th>
                 <th class="summary-column" rowspan="2">ABSENT</th>
                 <th class="summary-column rate-column" rowspan="2">ATTENDANCE</th>
@@ -165,5 +172,21 @@
       </footer>
     </section>
   </main>
+  <script>
+    document.querySelectorAll("[data-week-jump]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var weekHeading = document.querySelector('[data-week-heading="' + button.dataset.weekJump + '"]');
+        var scroller = document.querySelector(".register-scroll");
+        if (!weekHeading || !scroller) return;
+        var stickyColumnsWidth = 340;
+        var targetScrollLeft =
+          weekHeading.getBoundingClientRect().left -
+          scroller.getBoundingClientRect().left +
+          scroller.scrollLeft -
+          stickyColumnsWidth;
+        scroller.scrollTo({ left: Math.max(0, targetScrollLeft), behavior: "smooth" });
+      });
+    });
+  </script>
 </body>
 </html>
