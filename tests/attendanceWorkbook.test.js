@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const ejs = require("ejs");
 const XLSX = require("xlsx");
 const JSZip = require("jszip");
 const {
@@ -120,6 +121,29 @@ createWorkbook()
     const emptyWorkbook = XLSX.read(emptyResult.workbook, { type: "buffer" });
     assert.ok(emptyWorkbook.Sheets["Attendance Register"]);
     assert.equal(emptyResult.analytics.expectedMarks, 0);
+
+    const registerHtml = await ejs.renderFile(
+      "views/superadmin/attendance/register.ejs",
+      {
+        term: { ...term, session_id: 4 },
+        className: "SSS1",
+        weeks: [{ dates, label: "Week 1" }],
+        dates,
+        displayAttendanceDate: (date) => `Tue ${date.slice(8)}`,
+        dayMap,
+        recordMap,
+        analytics,
+        studentSummaryMap: Object.fromEntries(
+          analytics.studentSummaries.map((student) => [student.admission_no, student]),
+        ),
+        maleStudents: [students[0]],
+        femaleStudents: [students[1]],
+        unspecifiedStudents: [],
+        error: null,
+      },
+    );
+    assert.match(registerHtml, /Download Excel/);
+    assert.match(registerHtml, /1 holiday/);
     console.log("Attendance workbook and analytics tests passed.");
   })
   .catch((error) => {

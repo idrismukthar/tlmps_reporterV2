@@ -2291,6 +2291,7 @@ router.get("/attendance/:session_id/:term_id/class", (req, res) => {
                     term,
                     className,
                     weeks,
+                    dates,
                     displayAttendanceDate,
                     dayMap,
                     recordMap,
