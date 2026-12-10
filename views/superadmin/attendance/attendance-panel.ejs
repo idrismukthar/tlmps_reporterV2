@@ -1,0 +1,114 @@
+<section class="attendance-panel" id="attendance-panel"
+         data-class-name="<%= className %>"
+         data-session-id="<%= term.session_id %>"
+         data-term-id="<%= term.term_id %>">
+  <div class="panel-heading">
+    <div>
+      <span class="eyebrow">DAILY REGISTER</span>
+      <h1><%= className %> <span>attendance</span></h1>
+      <p><%= students.length %> enrolled student<%= students.length === 1 ? "" : "s" %> · <%= term.term_name %></p>
+    </div>
+    <a class="register-link" href="/superadmin/attendance/<%= term.session_id %>/<%= term.term_id %>/class?class_name=<%= encodeURIComponent(className) %>&view=register">
+      <span aria-hidden="true">▤</span> View register
+    </a>
+  </div>
+
+  <% if (error) { %><p class="notice" role="alert"><%= error %></p><% } %>
+  <% if (!dates.length) { %>
+    <section class="empty-workspace">
+      <span class="empty-icon" aria-hidden="true">!</span>
+      <h2>Term dates needed</h2>
+      <p>Set valid resumption and vacation dates for this term before recording attendance.</p>
+    </section>
+  <% } else { %>
+    <div class="date-toolbar">
+      <label class="date-picker">
+        <span class="date-picker-icon" aria-hidden="true">▦</span>
+        <span><small>ATTENDANCE DATE</small><input type="date" value="<%= selectedDate %>" min="<%= dates[0] %>" max="<%= dates[dates.length - 1] %>" onchange="changeDate(this.value)" aria-label="Attendance date"></span>
+      </label>
+      <div class="holiday-wrap">
+        <button type="button" class="holiday-button" onclick="toggleHoliday()" aria-expanded="false" aria-controls="holiday-menu">
+          <span aria-hidden="true">◇</span> Holiday settings <span aria-hidden="true">⌄</span>
+        </button>
+        <div class="holiday-menu" id="holiday-menu" hidden>
+          <label class="holiday-checkbox">
+            <input type="checkbox" name="is_holiday" value="1" form="attendance-form" <%= dayMap[selectedDate] && dayMap[selectedDate].is_holiday ? "checked" : "" %> onchange="toggleHolidayFields(this)">
+            <span>Mark this day as a holiday</span>
+          </label>
+          <label class="holiday-reason">
+            <span>Holiday name</span>
+            <input type="text" name="holiday_name" form="attendance-form" value="<%= dayMap[selectedDate] ? dayMap[selectedDate].holiday_name || '' : '' %>" placeholder="e.g. Public holiday">
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="date-banner">
+      <div class="date-banner-icon" aria-hidden="true">✓</div>
+      <div>
+        <small>ATTENDANCE FOR</small>
+        <strong><%= displayAttendanceDateLong(selectedDate) %></strong>
+      </div>
+      <div class="attendance-legend"><span><i class="legend-present"></i> Present</span><span><i class="legend-absent"></i> Absent</span></div>
+    </div>
+
+    <form method="post" action="/superadmin/attendance/<%= term.session_id %>/<%= term.term_id %>/class" id="attendance-form">
+      <input type="hidden" name="class_name" value="<%= className %>">
+      <input type="hidden" name="selected_date" value="<%= selectedDate %>">
+      <div class="students-heading">
+        <div><h2>Student list</h2><p>Tap Present or Absent to record each student.</p></div>
+        <button type="button" class="mark-all" onclick="toggleMarkAll()" <%= !(typeof canMarkSelectedDate !== "undefined" ? canMarkSelectedDate : dates.includes(selectedDate)) || (dayMap[selectedDate] && dayMap[selectedDate].is_holiday) ? "disabled" : "" %>>✓ Mark all present</button>
+      </div>
+
+      <% if (students.length) { %>
+        <div class="student-list">
+          <% students.forEach((student) => {
+            const fullName = [student.surname, student.middle_name, student.last_name].filter(Boolean).join(" ");
+            const key = selectedDate + ":" + student.admission_no;
+            const status = recordMap[key];
+          %>
+            <article class="student">
+              <div class="student-info">
+                <div class="avatar">
+                  <span><%= student.surname ? student.surname.charAt(0).toUpperCase() : "S" %></span>
+                  <% if (student.passport_url) { %><img class="avatar-photo" src="<%= student.passport_url %>" alt="" onerror="this.remove()"><% } %>
+                </div>
+                <div class="student-copy">
+                  <span class="admission"><%= student.admission_no %></span>
+                  <strong class="student-name"><%= fullName %></strong>
+                </div>
+              </div>
+              <div class="actions" role="group" aria-label="Attendance for <%= fullName %>">
+                <button type="button" class="absent <%= status === 'A' ? 'selected' : '' %>" data-student="<%= student.admission_no %>" data-status="A" aria-pressed="<%= status === 'A' ? 'true' : 'false' %>" onclick="markStudent(this)">✕ <span>Absent</span></button>
+                <button type="button" class="present <%= status === 'P' ? 'selected' : '' %>" data-student="<%= student.admission_no %>" data-status="P" aria-pressed="<%= status === 'P' ? 'true' : 'false' %>" onclick="markStudent(this)">✓ <span>Present</span></button>
+                <input type="hidden" name="attendance[<%= student.admission_no %>]" value="<%= status || '' %>" id="attendance-<%= student.admission_no %>">
+              </div>
+            </article>
+          <% }) %>
+        </div>
+        <div class="save-row">
+          <span>Changes are saved when you submit.</span>
+          <button class="save" type="submit" <%= !(typeof canMarkSelectedDate !== "undefined" ? canMarkSelectedDate : dates.includes(selectedDate)) ? "disabled" : "" %>>
+            Save attendance <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      <% } else { %>
+        <div class="empty-students"><strong>No students enrolled</strong><span>There are no enrolled students in <%= className %> for this session.</span></div>
+      <% } %>
+    </form>
+  <% } %>
+
+  <% if (typeof hasExistingAttendance !== "undefined" && hasExistingAttendance) { %>
+    <div class="modal-backdrop" id="existing-attendance-modal" role="presentation">
+      <section class="edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title" aria-describedby="edit-modal-description">
+        <span class="modal-icon" aria-hidden="true">!</span>
+        <h2 id="edit-modal-title">Attendance already marked</h2>
+        <p id="edit-modal-description">Attendance for <%= displayAttendanceDateLong(selectedDate) %> in <%= className %> already has saved marks. Do you want to edit it?</p>
+        <div class="modal-actions">
+          <button type="button" class="modal-no" onclick="viewRegister()">No, view register</button>
+          <button type="button" class="modal-yes" onclick="closeEditModal()">Yes, edit</button>
+        </div>
+      </section>
+    </div>
+  <% } %>
+</section>

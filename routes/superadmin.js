@@ -2260,25 +2260,38 @@ router.get("/attendance/:session_id/:term_id/class", (req, res) => {
                     passport_url: await resolvePassportUrl(student.passport_url),
                   })),
                 )
-                  .then((studentsWithPassportUrls) =>
-                    res.render("superadmin/attendance/table", {
-                      term,
-                      className,
-                      dates,
-                      selectedDate,
-                      displayAttendanceDateLong,
-                      dayMap,
-                      recordMap,
-                      students: studentsWithPassportUrls,
-                      hasExistingAttendance: (records || []).length > 0,
-                      canMarkSelectedDate: dates.includes(selectedDate),
-                      error: !dates.length
-                        ? "Set valid resumption and vacation dates for this term before recording attendance."
-                        : !dates.includes(selectedDate)
-                          ? "The default date is outside this term. Choose a weekday within the term to record attendance."
-                          : null,
-                    }),
-                  )
+                  .then((studentsWithPassportUrls) => {
+                    db.all(
+                      `SELECT class_name, COUNT(*) AS student_count
+                       FROM academic_session_enrollments
+                       WHERE session_id = ? AND enrollment_status = 'Enrolled'
+                       GROUP BY class_name ORDER BY class_name`,
+                      [term.session_id],
+                      (classesErr, classes) => {
+                        if (classesErr) {
+                          return res.status(500).send("Attendance classes could not be loaded");
+                        }
+                        res.render("superadmin/attendance/table", {
+                          term,
+                          className,
+                          classes: classes || [],
+                          dates,
+                          selectedDate,
+                          displayAttendanceDateLong,
+                          dayMap,
+                          recordMap,
+                          students: studentsWithPassportUrls,
+                          hasExistingAttendance: (records || []).length > 0,
+                          canMarkSelectedDate: dates.includes(selectedDate),
+                          error: !dates.length
+                            ? "Set valid resumption and vacation dates for this term before recording attendance."
+                            : !dates.includes(selectedDate)
+                              ? "The default date is outside this term. Choose a weekday within the term to record attendance."
+                              : null,
+                        });
+                      },
+                    );
+                  })
                   .catch((storageErr) => {
                     console.error("Could not display attendance passports:", storageErr.message);
                     res.status(503).send("Student passport images are temporarily unavailable.");
