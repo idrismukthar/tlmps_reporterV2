@@ -189,7 +189,13 @@ const buildPromotionMessage = (currentClass, cumulativeAverage) => {
   return "Congratulations! You have been promoted to the next class";
 };
 
-const buildPrincipalRemark = (average, rank, weakSubjects, studentKey = "") => {
+const buildPrincipalRemark = (
+  average,
+  rank,
+  weakSubjects,
+  studentKey = "",
+  studentName = "",
+) => {
   const avg = Number(average || 0);
   const rankNumber = Number(rank || 0);
   const subjectList = [
@@ -209,7 +215,7 @@ const buildPrincipalRemark = (average, rank, weakSubjects, studentKey = "") => {
           "You have delivered an outstanding performance this term. Your dedication is clearly reflected in your results. Keep up the excellent work.",
           "This is a remarkable result. Your focus, consistency, and determination deserve great commendation. Continue to lead by example.",
           "Congratulations on your brilliant performance. You have demonstrated a strong understanding of your work and admirable academic discipline.",
-          "You have performed excellently this term. Your results show that sincere effort and regular preparation bring rewarding outcomes. Keep progressing.",
+          "You have performed excellently this term. Your results show that sincere effort and regular preparation bring rewarding outcomes. Keep aiming higher.",
           "What an impressive performance this term. You have made excellent use of your abilities and should be proud of this achievement.",
           "Your performance is truly commendable. You have displayed confidence, diligence, and a strong commitment to academic excellence.",
           "Congratulations on a distinguished result. Your persistence and positive attitude have made a meaningful difference in your academic work.",
@@ -219,14 +225,14 @@ const buildPrincipalRemark = (average, rank, weakSubjects, studentKey = "") => {
         ? [
             "You have had a very good term and your steady effort is commendable. Continue working consistently to reach an even higher level.",
             "This is a good performance. Your determination is showing in your results, and greater focus will help you make an excellent improvement.",
-            "You have made commendable progress this term. Keep revising regularly and remain focused so that you can achieve even more next term.",
+            "You have achieved a commendable result this term. Keep revising regularly and remain focused so that you can achieve even more next term.",
             "Your result is encouraging and reflects good effort. With stronger consistency and attention to detail, you can move closer to excellence.",
             "Well done on a good performance this term. Do not become complacent; keep building on this foundation through regular study.",
             "You have shown a good level of commitment to your studies. Continue to work hard and aim for a stronger result next term.",
             "This is a pleasing performance. Your effort is evident, and a little more concentration and persistence will help you improve further.",
             "You have performed well this term. Keep asking questions, revising your lessons, and applying yourself more consistently.",
-            "Your results show promising ability and good progress. Stay disciplined in your preparation and you can achieve a much higher result.",
-            "You have done well this term and should be encouraged by your progress. Continue working diligently to turn this good performance into an excellent one.",
+            "Your results show promising ability and a solid foundation. Stay disciplined in your preparation and you can achieve a much higher result.",
+            "You have done well this term. Continue working diligently to turn this good performance into an excellent one.",
           ]
         : [
             "Your performance this term is encouraging, but you need to apply yourself more consistently. With greater effort, you can make a strong improvement next term.",
@@ -238,7 +244,7 @@ const buildPrincipalRemark = (average, rank, weakSubjects, studentKey = "") => {
             "You have made a beginning, but more determination is needed. With discipline and sustained effort, you can produce a much stronger performance.",
             "Your academic work requires more attention next term. Set clear study goals, practise regularly, and remain committed to improving.",
             "You are capable of achieving more than this result shows. Increase your effort, strengthen your preparation, and approach your studies with confidence.",
-            "Keep working toward improvement. Greater concentration in class and a regular revision timetable will help you make meaningful progress next term.",
+            "Keep working toward improvement. Greater concentration in class and a regular revision timetable will help you achieve better results next term.",
           ];
 
   const selectionKey = `${studentKey}-${Math.round(avg * 10)}-${rankNumber}-${subjectList.join("|")}`;
@@ -267,7 +273,11 @@ const buildPrincipalRemark = (average, rank, weakSubjects, studentKey = "") => {
     ? ` You need to work harder on ${formatSubjectList(subjectList)} so that your performance improves in those areas next term.`
     : " Keep working consistently and keep your focus on your studies.";
 
-  return `${opening}${topThreeNote}${subjectReminder}`.trim();
+  const name = String(studentName || "").trim();
+  const personalizedOpening = name
+    ? `${name}, ${opening[0].toLowerCase()}${opening.slice(1)}`
+    : opening;
+  return `${personalizedOpening}${topThreeNote}${subjectReminder}`.trim();
 };
 
 const buildSessionPerformance = (rows) => {
@@ -1050,6 +1060,7 @@ router.get("/view-result/:sessionId/:termId", requireStudent, (req, res) => {
                           classRank,
                           lowScoringSubjects,
                           student.admission_no,
+                          student.middle_name,
                         );
                         getStudentAttendanceSummary(db, termId, student.admission_no)
                           .then((attendance) => {

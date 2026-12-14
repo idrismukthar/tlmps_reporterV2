@@ -117,3 +117,25 @@ const incompleteTerm = studentRoutes.buildSessionPerformance([
 ]);
 assert.equal(incompleteTerm[0].terms[0].gpa, null, "An incomplete term must not receive a GPA");
 assert.equal(incompleteTerm[0].cgpa, null, "An incomplete term must not receive a CGPA");
+
+const firstTermRemark = studentRoutes.buildPrincipalRemark(
+  61.8,
+  6,
+  [],
+  "26001",
+  "Abdulaqudus",
+);
+assert.match(firstTermRemark, /^Abdulaqudus, /, "Principal remarks should address the student by middle name");
+assert.doesNotMatch(firstTermRemark, /progress/i, "Principal remarks should not imply progress without a prior-term comparison");
+for (const average of [20, 61.8, 90]) {
+  for (let student = 1; student <= 10; student += 1) {
+    const remark = studentRoutes.buildPrincipalRemark(
+      average,
+      student,
+      [],
+      `student-${student}`,
+      "Student",
+    );
+    assert.doesNotMatch(remark, /progress/i);
+  }
+}

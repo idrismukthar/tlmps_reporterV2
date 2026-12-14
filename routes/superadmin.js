@@ -707,6 +707,7 @@ router.get("/dashboard", (req, res) => {
         classPositionNumber,
         weakSubjects,
         admissionNo,
+        student.middle_name,
       );
       const attendance = await getStudentAttendanceSummary(db, termId, admissionNo);
       const remarks = await getRow(
