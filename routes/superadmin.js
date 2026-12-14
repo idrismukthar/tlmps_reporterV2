@@ -708,6 +708,8 @@ router.get("/dashboard", (req, res) => {
         weakSubjects,
         admissionNo,
         student.middle_name,
+        enrollment.class_name,
+        enrollment.term_name,
       );
       const attendance = await getStudentAttendanceSummary(db, termId, admissionNo);
       const remarks = await getRow(

@@ -195,6 +195,8 @@ const buildPrincipalRemark = (
   weakSubjects,
   studentKey = "",
   studentName = "",
+  className = "",
+  termName = "",
 ) => {
   const avg = Number(average || 0);
   const rankNumber = Number(rank || 0);
@@ -277,7 +279,16 @@ const buildPrincipalRemark = (
   const personalizedOpening = name
     ? `${name}, ${opening[0].toLowerCase()}${opening.slice(1)}`
     : opening;
-  return `${personalizedOpening}${topThreeNote}${subjectReminder}`.trim();
+  const normalizedClass = String(className).replace(/\s+/g, "").toUpperCase();
+  const isFirstTerm = /^first\s+term$/i.test(String(termName).trim());
+  let welcome = "";
+  if (isFirstTerm && /^JSS1[A-Z]?$/.test(normalizedClass)) {
+    welcome = `${name ? `${name}, ` : ""}welcome to secondary school! You are beginning an exciting new chapter, and your curiosity, courage, and effort can help you thrive. Remember why you are here: to learn, build strong character, and prepare for a bright future. Take your lessons seriously, ask questions, and work hard every day.`;
+  } else if (isFirstTerm && /^SSS1[A-Z]?$/.test(normalizedClass)) {
+    welcome = `${name ? `${name}, ` : ""}welcome to SSS1 and the next lap of your secondary-school journey. You have built a foundation in junior secondary; now strengthen it with discipline, focus, and consistent effort. This stage is an important step toward your future studies and university goals, so take every lesson seriously and make the most of each opportunity.`;
+  }
+  const mainRemark = welcome ? `${opening}${topThreeNote}${subjectReminder}` : `${personalizedOpening}${topThreeNote}${subjectReminder}`;
+  return `${welcome ? `${welcome} ` : ""}${mainRemark}`.trim();
 };
 
 const buildSessionPerformance = (rows) => {
@@ -1061,6 +1072,8 @@ router.get("/view-result/:sessionId/:termId", requireStudent, (req, res) => {
                           lowScoringSubjects,
                           student.admission_no,
                           student.middle_name,
+                          resultClassName,
+                          term.term_name,
                         );
                         getStudentAttendanceSummary(db, termId, student.admission_no)
                           .then((attendance) => {

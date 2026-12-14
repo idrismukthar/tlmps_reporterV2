@@ -127,6 +127,50 @@ const firstTermRemark = studentRoutes.buildPrincipalRemark(
 );
 assert.match(firstTermRemark, /^Abdulaqudus, /, "Principal remarks should address the student by middle name");
 assert.doesNotMatch(firstTermRemark, /progress/i, "Principal remarks should not imply progress without a prior-term comparison");
+const jss1Welcome = studentRoutes.buildPrincipalRemark(
+  61.8,
+  6,
+  [],
+  "26001",
+  "Abdulaqudus",
+  "JSS1",
+  "First Term",
+);
+assert.match(jss1Welcome, /^Abdulaqudus, welcome to secondary school!/);
+assert.match(jss1Welcome, /build strong character/);
+
+const sss1Welcome = studentRoutes.buildPrincipalRemark(
+  61.8,
+  6,
+  [],
+  "26001",
+  "Abdulaqudus",
+  "SSS1",
+  "First Term",
+);
+assert.match(sss1Welcome, /^Abdulaqudus, welcome to SSS1/);
+assert.match(sss1Welcome, /university goals/);
+
+const laterTermRemark = studentRoutes.buildPrincipalRemark(
+  61.8,
+  6,
+  [],
+  "26001",
+  "Abdulaqudus",
+  "JSS1",
+  "Second Term",
+);
+assert.doesNotMatch(laterTermRemark, /welcome to secondary school/i);
+const otherClassRemark = studentRoutes.buildPrincipalRemark(
+  61.8,
+  6,
+  [],
+  "26001",
+  "Abdulaqudus",
+  "JSS2",
+  "First Term",
+);
+assert.doesNotMatch(otherClassRemark, /welcome to secondary school/i);
 for (const average of [20, 61.8, 90]) {
   for (let student = 1; student <= 10; student += 1) {
     const remark = studentRoutes.buildPrincipalRemark(
