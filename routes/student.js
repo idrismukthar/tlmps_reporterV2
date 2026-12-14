@@ -283,9 +283,9 @@ const buildPrincipalRemark = (
   const isFirstTerm = /^first\s+term$/i.test(String(termName).trim());
   let welcome = "";
   if (isFirstTerm && /^JSS1[A-Z]?$/.test(normalizedClass)) {
-    welcome = `${name ? `${name}, ` : ""}welcome to secondary school! You are beginning an exciting new chapter, and your curiosity, courage, and effort can help you thrive. Remember why you are here: to learn, build strong character, and prepare for a bright future. Take your lessons seriously, ask questions, and work hard every day.`;
+    welcome = `${name ? `${name}, ` : ""}welcome to secondary school! This is the start of an exciting journey. Stay curious, build strong habits, and work hard; your effort now will shape the opportunities ahead.`;
   } else if (isFirstTerm && /^SSS1[A-Z]?$/.test(normalizedClass)) {
-    welcome = `${name ? `${name}, ` : ""}welcome to SSS1 and the next lap of your secondary-school journey. You have built a foundation in junior secondary; now strengthen it with discipline, focus, and consistent effort. This stage is an important step toward your future studies and university goals, so take every lesson seriously and make the most of each opportunity.`;
+    welcome = `${name ? `${name}, ` : ""}welcome to SSS1: the next lap and an important step toward university. Build on your junior-secondary foundation: stay disciplined, take every lesson seriously, and work hard.`;
   }
   const mainRemark = welcome ? `${opening}${topThreeNote}${subjectReminder}` : `${personalizedOpening}${topThreeNote}${subjectReminder}`;
   return `${welcome ? `${welcome} ` : ""}${mainRemark}`.trim();

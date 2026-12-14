@@ -1,4 +1,7 @@
-if (process.env.DB_DRIVER === "postgres" || process.env.DATABASE_URL) {
+if (
+  process.env.DB_DRIVER === "postgres" ||
+  (!process.env.DB_DRIVER && process.env.DATABASE_URL)
+) {
   if (!process.env.DATABASE_URL) {
     throw new Error("DATABASE_URL is required when DB_DRIVER=postgres.");
   }
@@ -11,7 +14,12 @@ const fs = require("fs");
 const bundledDbPath = path.resolve(__dirname, "../tlmps.db");
 const dbPath = process.env.DB_PATH ? path.resolve(process.env.DB_PATH) : bundledDbPath;
 
-if (dbPath !== bundledDbPath && !fs.existsSync(dbPath) && fs.existsSync(bundledDbPath)) {
+if (
+  process.env.DB_SKIP_COPY !== "true" &&
+  dbPath !== bundledDbPath &&
+  !fs.existsSync(dbPath) &&
+  fs.existsSync(bundledDbPath)
+) {
   fs.copyFileSync(bundledDbPath, dbPath);
 }
 
@@ -71,6 +79,96 @@ db.serialize(() => {
     nin_encrypted TEXT,
     lassra_encrypted TEXT
   )`);
+
+  if (process.env.LOCAL_ONLY === "true") {
+    db.run(`CREATE TABLE IF NOT EXISTS staff_members (
+      staff_id INTEGER PRIMARY KEY AUTOINCREMENT,
+      first_name TEXT NOT NULL,
+      middle_name TEXT,
+      last_name TEXT NOT NULL,
+      staff_category TEXT NOT NULL CHECK (staff_category IN ('Academic', 'Non-academic')),
+      phone_number TEXT NOT NULL,
+      email TEXT NOT NULL,
+      account_setup_approved INTEGER NOT NULL DEFAULT 0,
+      password_hash TEXT,
+      staff_code TEXT UNIQUE,
+      date_of_birth TEXT,
+      gender TEXT,
+      nin_encrypted TEXT,
+      address TEXT,
+      state_of_origin TEXT,
+      lga TEXT,
+      nationality TEXT,
+      marital_status TEXT,
+      job_title TEXT,
+      department TEXT,
+      employment_start_date TEXT,
+      next_of_kin_name TEXT,
+      next_of_kin_phone TEXT,
+      next_of_kin_address TEXT,
+      passport_filename TEXT,
+      profile_updated_at TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )`);
+    const staffColumns = [
+      ["account_setup_approved", "INTEGER NOT NULL DEFAULT 0"],
+      ["password_hash", "TEXT"],
+      ["staff_code", "TEXT"],
+      ["date_of_birth", "TEXT"],
+      ["gender", "TEXT"],
+      ["nin_encrypted", "TEXT"],
+      ["address", "TEXT"],
+      ["state_of_origin", "TEXT"],
+      ["lga", "TEXT"],
+      ["nationality", "TEXT"],
+      ["marital_status", "TEXT"],
+      ["job_title", "TEXT"],
+      ["department", "TEXT"],
+      ["employment_start_date", "TEXT"],
+      ["next_of_kin_name", "TEXT"],
+      ["next_of_kin_phone", "TEXT"],
+      ["next_of_kin_address", "TEXT"],
+      ["passport_filename", "TEXT"],
+      ["profile_updated_at", "TEXT"],
+    ];
+    staffColumns.forEach(([column, definition]) => {
+      db.run(
+        `ALTER TABLE staff_members ADD COLUMN ${column} ${definition}`,
+        (error) => {
+          if (error && !error.message.includes("duplicate column name")) {
+            console.error(`Staff database migration failed for ${column}:`, error.message);
+          }
+        },
+      );
+    });
+    db.run(`CREATE UNIQUE INDEX IF NOT EXISTS staff_members_code_unique
+      ON staff_members(staff_code) WHERE staff_code IS NOT NULL`, (error) => {
+      if (error) console.error("Could not create the staff ID index:", error.message);
+    });
+    db.run(`CREATE UNIQUE INDEX IF NOT EXISTS staff_members_phone_unique
+      ON staff_members(phone_number)`, (error) => {
+      if (error) console.error("Could not create the unique staff phone index:", error.message);
+    });
+    db.run(`CREATE UNIQUE INDEX IF NOT EXISTS staff_members_email_unique
+      ON staff_members(email COLLATE NOCASE)`, (error) => {
+      if (error) console.error("Could not create the unique staff email index:", error.message);
+    });
+    db.run(`CREATE TABLE IF NOT EXISTS staff_qualifications (
+      qualification_id INTEGER PRIMARY KEY AUTOINCREMENT,
+      staff_id INTEGER NOT NULL,
+      qualification TEXT NOT NULL,
+      course TEXT NOT NULL,
+      institution TEXT NOT NULL,
+      start_month INTEGER NOT NULL,
+      start_year INTEGER NOT NULL,
+      end_month INTEGER NOT NULL,
+      end_year INTEGER NOT NULL,
+      grade TEXT,
+      certificate_filename TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(staff_id) REFERENCES staff_members(staff_id) ON DELETE CASCADE
+    )`);
+  }
 
   // Migration: Ensure department column exists if table was created previously
   db.run(`ALTER TABLE students ADD COLUMN department TEXT`, (err) => {

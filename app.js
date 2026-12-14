@@ -74,6 +74,9 @@ app.use(
 );
 
 // 4. Route Handlers
+const staffRoutes = require("./routes/staff");
+app.use("/staff", staffRoutes);
+
 const superadminRoutes = require("./routes/superadmin");
 app.use("/superadmin", superadminRoutes);
 
@@ -127,7 +130,13 @@ const onServerStart = () => {
   console.log(`  API Documentation:    ${baseUrl}/api-docs\n`);
 };
 sessionStore.ready
-  .then(() => app.listen(PORT, onServerStart))
+  .then(() => {
+    if (process.env.LOCAL_ONLY === "true") {
+      app.listen(PORT, "127.0.0.1", onServerStart);
+    } else {
+      app.listen(PORT, onServerStart);
+    }
+  })
   .catch((error) => {
     console.error("Could not initialize the session store:", error.message);
     process.exitCode = 1;

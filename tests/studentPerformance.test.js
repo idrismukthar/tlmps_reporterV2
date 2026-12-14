@@ -137,7 +137,8 @@ const jss1Welcome = studentRoutes.buildPrincipalRemark(
   "First Term",
 );
 assert.match(jss1Welcome, /^Abdulaqudus, welcome to secondary school!/);
-assert.match(jss1Welcome, /build strong character/);
+assert.match(jss1Welcome, /build strong habits/);
+assert.ok(jss1Welcome.slice(0, jss1Welcome.indexOf("ahead.") + "ahead.".length).length < 200);
 
 const sss1Welcome = studentRoutes.buildPrincipalRemark(
   61.8,
@@ -149,7 +150,8 @@ const sss1Welcome = studentRoutes.buildPrincipalRemark(
   "First Term",
 );
 assert.match(sss1Welcome, /^Abdulaqudus, welcome to SSS1/);
-assert.match(sss1Welcome, /university goals/);
+assert.match(sss1Welcome, /toward university/);
+assert.ok(sss1Welcome.slice(0, sss1Welcome.indexOf("work hard.") + "work hard.".length).length < 200);
 
 const laterTermRemark = studentRoutes.buildPrincipalRemark(
   61.8,

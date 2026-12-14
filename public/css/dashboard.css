@@ -89,7 +89,7 @@
 .report-card .gpa-values { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--report-purple); }
 .report-card .gpa-definitions { margin-top: 4px; font-size: 8px; line-height: 11px; }
 .report-card .comment-area { gap: 10px !important; margin-top: 8px !important; }
-.report-card .comment-box { height: 180px !important; padding: 8px !important; font-size: 10px !important; }
+.report-card .comment-box { min-height: 230px !important; height: auto !important; padding: 8px 8px 96px !important; font-size: 10px !important; }
 .report-card .department-badge {
     color: #6a0dad !important;
     font-family: 'Varsity Regular', 'Varsity', 'Graduate', 'Alfa Slab One', sans-serif !important;

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Register Staff - TLMPS Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --purple-deep: #3B1C56;
+            --purple-dark: #4A154B;
+            --purple-main: #6B21A8;
+            --lilac-soft: #F4F0FA;
+            --lilac-border: #E2D4F0;
+            --lemon-green: #84CC16;
+            --text-dark: #1E1B26;
+            --text-muted: #6B7280;
+            --white: #FFFFFF;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background: var(--lilac-soft); color: var(--text-dark); min-height: 100vh; padding-bottom: 40px; }
+        .brand-header {
+            background: linear-gradient(135deg, var(--purple-deep), var(--purple-dark));
+            color: var(--white);
+            padding: 20px 0;
+            border-bottom: 4px solid var(--lemon-green);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        .header-content {
+            max-width: 950px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        .logo-box { display: flex; align-items: center; gap: 16px; }
+        .logo-box img {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--lemon-green);
+            background: var(--white);
+        }
+        .school-info h1 { font-size: 18px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
+        .school-info p { margin-top: 3px; color: #D8B4FE; font-size: 12px; font-weight: 500; }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.12);
+            color: var(--white);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .back-link:hover { background: var(--lemon-green); color: var(--purple-deep); }
+        .container { max-width: 950px; margin: 28px auto 0; padding: 0 24px; }
+        .card {
+            padding: 30px;
+            border: 1.5px solid var(--lilac-border);
+            border-radius: 14px;
+            background: var(--white);
+            box-shadow: 0 4px 16px rgba(59, 28, 86, 0.1);
+        }
+        .card-title-bar { margin-bottom: 24px; padding-bottom: 16px; border-bottom: 2px solid var(--lilac-soft); }
+        .card-title-bar h2 { color: var(--purple-deep); font-size: 22px; font-weight: 800; }
+        .card-title-bar p { margin-top: 5px; color: var(--text-muted); font-size: 13px; line-height: 1.6; }
+        .alert {
+            margin-bottom: 20px;
+            padding: 13px 16px;
+            border: 1px solid;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .alert-error { color: #991B1B; background: #FEF2F2; border-color: #FCA5A5; }
+        .alert-success { color: #3F6212; background: #ECFDF5; border-color: var(--lemon-green); }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .full-width { grid-column: span 2; }
+        label {
+            color: var(--purple-deep);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1.5px solid var(--lilac-border);
+            border-radius: 8px;
+            background: var(--white);
+            color: var(--text-dark);
+            font-size: 14px;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--purple-main);
+            box-shadow: 0 0 0 3px rgba(107, 33, 168, 0.12);
+        }
+        .form-note { color: var(--text-muted); font-size: 12px; line-height: 1.5; }
+        .btn-submit {
+            width: 100%;
+            margin-top: 24px;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            background: var(--purple-deep);
+            color: var(--white);
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 800;
+        }
+        .btn-submit:hover { background: var(--lemon-green); color: var(--purple-deep); }
+        @media (max-width: 700px) {
+            .header-content { flex-direction: column; text-align: center; }
+            .form-grid { grid-template-columns: 1fr; }
+            .full-width { grid-column: span 1; }
+            .card { padding: 22px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="brand-header">
+        <div class="header-content">
+            <div class="logo-box">
+                <img src="/img/tlmps_llogo_compressed.jpg" alt="TLMPS Logo">
+                <div class="school-info">
+                    <h1>The Leaders Memorial Private School</h1>
+                    <p>Academic Portal &mdash; Superadmin Control Panel</p>
+                </div>
+            </div>
+            <a href="/superadmin/dashboard" class="back-link">&larr; Back to Dashboard</a>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="card">
+            <div class="card-title-bar">
+                <h2>Register Staff</h2>
+                <p>PLEASE MAKE SURE ALL YOUR DETAILS ARE CORRECT AND NOT FALSIFIED.</p>
+            </div>
+
+            <% if (error) { %>
+                <div class="alert alert-error" role="alert"><%= error %></div>
+            <% } %>
+            <% if (success) { %>
+                <div class="alert alert-success" role="status">Staff record saved to the local development database.</div>
+            <% } %>
+            <% if (typeof staffMembers !== 'undefined' && staffMembers.some(member => !member.account_setup_approved)) { %>
+                <div class="alert alert-error" role="status">Some existing staff records still need in-person verification before first sign-in.</div>
+            <% } %>
+
+            <form action="/superadmin/register-staff" method="POST">
+                <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="first_name">First name *</label>
+                        <input id="first_name" name="first_name" type="text" maxlength="100" value="<%= staff.first_name || '' %>" autocomplete="given-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="middle_name">Middle name</label>
+                        <input id="middle_name" name="middle_name" type="text" maxlength="100" value="<%= staff.middle_name || '' %>" autocomplete="additional-name">
+                    </div>
+                    <div class="form-group">
+                        <label for="last_name">Last name (SURNAME)*</label>
+                        <input id="last_name" name="last_name" type="text" maxlength="100" value="<%= staff.last_name || '' %>" autocomplete="family-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="staff_category">Staff type *</label>
+                        <select id="staff_category" name="staff_category" required>
+                            <option value="">Select staff type</option>
+                            <option value="Academic" <%= staff.staff_category === 'Academic' ? 'selected' : '' %>>Academic</option>
+                            <option value="Non-academic" <%= staff.staff_category === 'Non-academic' ? 'selected' : '' %>>Non-academic</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="phone_number">Phone number *</label>
+                        <input id="phone_number" name="phone_number" type="tel" maxlength="30" value="<%= staff.phone_number || '' %>" autocomplete="tel" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Email address *</label>
+                        <input id="email" name="email" type="email" maxlength="254" value="<%= staff.email || '' %>" autocomplete="email" required>
+                    </div>
+                    <div class="form-group full-width">
+                        <label style="display:flex;align-items:flex-start;gap:10px;text-transform:none;letter-spacing:0">
+                            <input type="checkbox" name="identity_verified" value="true" required style="width:auto;margin-top:3px">
+                            I have verified this staff member in person and approve them setting up their account.
+                        </label>
+                    </div>
+                </div>
+                <button type="submit" class="btn-submit">Save Staff Record</button>
+            </form>
+        </section>
+
+        <section class="card" style="margin-top:24px">
+            <div class="card-title-bar">
+                <h2>Staff Accounts</h2>
+                <p>Verify staff members in person before approving first-time password setup.</p>
+            </div>
+            <% if (staffMembers && staffMembers.length) { %>
+                <div style="overflow-x:auto">
+                    <table style="width:100%;border-collapse:collapse;font-size:13px">
+                        <thead>
+                            <tr style="text-align:left;color:#3B1C56">
+                                <th style="padding:10px">Name</th>
+                                <th style="padding:10px">Staff type</th>
+                                <th style="padding:10px">Contact</th>
+                                <th style="padding:10px">Staff ID</th>
+                                <th style="padding:10px">Account setup</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% staffMembers.forEach(function(member) { %>
+                                <tr style="border-top:1px solid #E2D4F0">
+                                    <td style="padding:10px"><%= [member.first_name, member.middle_name, member.last_name].filter(Boolean).join(' ') %></td>
+                                    <td style="padding:10px"><%= member.staff_category %></td>
+                                    <td style="padding:10px"><%= member.phone_number %><br><%= member.email %></td>
+                                    <td style="padding:10px"><%= member.staff_code || 'Assigned after profile setup' %></td>
+                                    <td style="padding:10px">
+                                        <% if (member.account_setup_approved) { %>
+                                            Approved
+                                        <% } else { %>
+                                            <form action="/superadmin/staff/<%= member.staff_id %>/approve" method="POST">
+                                                <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+                                                <button type="submit" style="padding:8px 10px;border:0;border-radius:6px;background:#3B1C56;color:#fff;cursor:pointer;font-weight:700">Approve after verification</button>
+                                            </form>
+                                        <% } %>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } else { %>
+                <p class="form-note">No staff records have been added yet.</p>
+            <% } %>
+            <p class="form-note" style="margin-top:16px"><a href="/staff/login">Open staff sign-in page</a></p>
+        </section>
+    </main>
+</body>
+</html>

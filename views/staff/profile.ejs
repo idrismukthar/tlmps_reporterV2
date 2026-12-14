@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My Staff Profile - TLMPS Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --purple:#3B1C56; --purple-dark:#4A154B; --purple-main:#6B21A8; --lilac:#F4F0FA; --border:#E2D4F0; --lemon:#84CC16; --text:#1E1B26; --muted:#6B7280; }
+        * { box-sizing:border-box; font-family:'Plus Jakarta Sans',sans-serif; }
+        body { min-height:100vh; padding-bottom:40px; background:var(--lilac); color:var(--text); }
+        header { padding:18px 24px; border-bottom:4px solid var(--lemon); background:linear-gradient(135deg,var(--purple),var(--purple-dark)); color:#fff; }
+        .header-inner { max-width:1000px; margin:auto; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+        .brand { display:flex; align-items:center; gap:14px; }
+        .brand img { width:48px; height:48px; border-radius:50%; object-fit:cover; border:2px solid var(--lemon); }
+        .brand h1 { font-size:16px; font-weight:800; }
+        .brand p { margin-top:3px; color:#D8B4FE; font-size:12px; }
+        .logout button { border:1px solid rgba(255,255,255,.3); border-radius:7px; padding:9px 13px; background:rgba(255,255,255,.12); color:#fff; font-weight:700; cursor:pointer; }
+        main { max-width:1000px; margin:26px auto; padding:0 20px; }
+        .card { margin-bottom:20px; padding:26px; border:1.5px solid var(--border); border-radius:14px; background:#fff; box-shadow:0 4px 16px rgba(59,28,86,.08); }
+        .heading { margin-bottom:20px; padding-bottom:15px; border-bottom:2px solid var(--lilac); }
+        .heading h2 { color:var(--purple); font-size:20px; }
+        .heading p { margin-top:5px; color:var(--muted); font-size:13px; line-height:1.5; }
+        .section-title { margin-bottom:16px; color:var(--purple); font-size:16px; font-weight:800; }
+        .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+        .field { display:flex; flex-direction:column; gap:6px; }
+        .wide { grid-column:1 / -1; }
+        label { color:var(--purple); font-size:11px; font-weight:800; letter-spacing:.3px; text-transform:uppercase; }
+        input,select,textarea { width:100%; padding:10px 11px; border:1.5px solid var(--border); border-radius:8px; background:#fff; color:var(--text); font-size:13px; }
+        textarea { min-height:78px; resize:vertical; }
+        input:focus,select:focus,textarea:focus { outline:none; border-color:var(--purple-main); box-shadow:0 0 0 3px rgba(107,33,168,.1); }
+        input[readonly] { background:#F8FAFC; color:#475569; }
+        .help { color:var(--muted); font-size:11px; line-height:1.5; }
+        .alert { margin-bottom:18px; padding:12px 14px; border:1px solid; border-radius:8px; font-size:13px; font-weight:700; line-height:1.5; }
+        .error { border-color:#FCA5A5; background:#FEF2F2; color:#991B1B; }
+        .success { border-color:var(--lemon); background:#ECFDF5; color:#3F6212; }
+        .id-card { display:inline-block; margin-top:10px; padding:9px 13px; border-radius:8px; background:#F4F0FA; color:var(--purple); font-weight:800; }
+        .qualification-list { display:grid; gap:10px; margin-bottom:18px; }
+        .qualification-summary { padding:13px; border:1px solid var(--border); border-radius:9px; background:#FAF8FD; font-size:13px; line-height:1.6; }
+        .qualification-summary strong { color:var(--purple); }
+        .qualification-entry { margin-top:12px; padding:16px; border:1px solid var(--border); border-radius:10px; background:#FAF8FD; }
+        .qualification-entry h4 { margin-bottom:12px; color:var(--purple); }
+        .remove-entry { margin-top:10px; padding:7px 10px; border:1px solid #FCA5A5; border-radius:7px; background:#FEF2F2; color:#991B1B; cursor:pointer; font-weight:700; }
+        .add-button { margin-top:15px; padding:9px 13px; border:1px solid var(--purple); border-radius:8px; background:#fff; color:var(--purple); cursor:pointer; font-weight:800; }
+        .submit { width:100%; margin-top:12px; padding:14px; border:0; border-radius:9px; background:var(--purple); color:#fff; font-weight:800; font-size:14px; cursor:pointer; }
+        .submit:hover { background:var(--lemon); color:var(--purple); }
+        @media(max-width:700px) { .grid{grid-template-columns:1fr}.wide{grid-column:auto}.card{padding:20px}.header-inner{align-items:flex-start}.brand h1{font-size:14px} }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-inner">
+            <div class="brand">
+                <img src="/img/tlmps_llogo_compressed.jpg" alt="TLMPS Logo">
+                <div><h1>The Leaders Memorial Private School</h1><p>Staff Portal — My Profile</p></div>
+            </div>
+            <form class="logout" action="/staff/logout" method="POST">
+                <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+                <button type="submit">Sign Out</button>
+            </form>
+        </div>
+    </header>
+
+    <main>
+        <% if (error) { %><div class="alert error" role="alert"><%= error %></div><% } %>
+        <% if (success) { %><div class="alert success" role="status">Your profile was saved.</div><% } %>
+        <section class="card">
+            <div class="heading">
+                <h2>Welcome, <%= staff.first_name %></h2>
+                <p>Complete your profile now. Optional details and documents can be added later by signing in again.</p>
+                <% if (staff.staff_code) { %><div class="id-card">Staff ID: <%= staff.staff_code %></div><% } %>
+            </div>
+            <form action="/staff/profile" method="POST" enctype="multipart/form-data" id="staff-profile-form">
+                <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+
+                <section class="card" style="padding:20px;margin-bottom:18px">
+                    <h3 class="section-title">Personal Bio Data</h3>
+                    <div class="grid">
+                        <div class="field"><label>First name</label><input value="<%= staff.first_name %>" readonly></div>
+                        <div class="field"><label>Middle name</label><input value="<%= staff.middle_name || '' %>" readonly></div>
+                        <div class="field"><label>Surname</label><input value="<%= staff.last_name %>" readonly></div>
+                        <div class="field"><label>Staff type</label><input value="<%= staff.staff_category %>" readonly></div>
+                        <div class="field"><label>Phone number</label><input value="<%= staff.phone_number %>" readonly></div>
+                        <div class="field"><label>Email address</label><input value="<%= staff.email %>" readonly></div>
+                        <div class="field"><label for="date_of_birth">Date of birth</label><input id="date_of_birth" name="date_of_birth" type="date" value="<%= staff.date_of_birth || '' %>"></div>
+                        <div class="field">
+                            <label for="gender">Gender</label>
+                            <select id="gender" name="gender">
+                                <option value="">Select</option>
+                                <% ['Female','Male','Prefer not to say'].forEach(function(value) { %>
+                                    <option value="<%= value %>" <%= staff.gender === value ? 'selected' : '' %>><%= value %></option>
+                                <% }); %>
+                            </select>
+                        </div>
+                        <div class="field"><label for="nin">NIN (optional)</label><input id="nin" name="nin" type="text" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" value="<%= staff.nin || '' %>" autocomplete="off"><span class="help">Enter exactly 11 digits if provided. Stored encrypted in the local database.</span></div>
+                        <div class="field"><label for="nationality">Nationality</label><input id="nationality" name="nationality" type="text" maxlength="80" value="<%= staff.nationality || 'Nigerian' %>"></div>
+                        <div class="field">
+                            <label for="marital_status">Marital status</label>
+                            <select id="marital_status" name="marital_status">
+                                <option value="">Select</option>
+                                <% ['Single','Married','Divorced','Widowed','Prefer not to say'].forEach(function(value) { %>
+                                    <option value="<%= value %>" <%= staff.marital_status === value ? 'selected' : '' %>><%= value %></option>
+                                <% }); %>
+                            </select>
+                        </div>
+                        <div class="field wide"><label for="address">Home address</label><textarea id="address" name="address" maxlength="500"><%= staff.address || '' %></textarea></div>
+                        <div class="field">
+                            <label for="state_of_origin">State of origin</label>
+                            <select id="state_of_origin" name="state_of_origin">
+                                <option value="">Select state</option>
+                                <% states.forEach(function(state) { %>
+                                    <option value="<%= state.name %>" data-lgas="<%= JSON.stringify(state.lgas) %>" <%= staff.state_of_origin === state.name ? 'selected' : '' %>><%= state.name %></option>
+                                <% }); %>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="lga">LGA</label>
+                            <select id="lga" name="lga"><option value="">Select LGA</option></select>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card" style="padding:20px;margin-bottom:18px">
+                    <h3 class="section-title">Employment Information</h3>
+                    <div class="grid">
+                        <div class="field"><label for="job_title">Job title / role</label><input id="job_title" name="job_title" type="text" maxlength="120" value="<%= staff.job_title || '' %>"></div>
+                        <div class="field"><label for="department">Department</label><input id="department" name="department" type="text" maxlength="120" value="<%= staff.department || '' %>"></div>
+                        <div class="field">
+                            <label for="employment_start_date">Employment start date *</label>
+                            <input id="employment_start_date" name="employment_start_date" type="date" value="<%= staff.employment_start_date || '' %>" <%= staff.staff_code ? 'readonly' : 'required' %>>
+                            <span class="help">Used to generate your permanent TLMPS staff ID.</span>
+                        </div>
+                        <div class="field">
+                            <label for="passport">Passport photo (optional)</label>
+                            <input id="passport" name="passport" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                            <% if (staff.passport_filename) { %><a href="/staff/files/passport" target="_blank" rel="noopener">View current passport photo</a><% } %>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card" style="padding:20px;margin-bottom:18px">
+                    <h3 class="section-title">Next of Kin / Emergency Contact</h3>
+                    <div class="grid">
+                        <div class="field"><label for="next_of_kin_name">Full name</label><input id="next_of_kin_name" name="next_of_kin_name" type="text" maxlength="160" value="<%= staff.next_of_kin_name || '' %>"></div>
+                        <div class="field"><label for="next_of_kin_phone">Phone number</label><input id="next_of_kin_phone" name="next_of_kin_phone" type="tel" maxlength="30" value="<%= staff.next_of_kin_phone || '' %>"></div>
+                        <div class="field wide"><label for="next_of_kin_address">Address</label><textarea id="next_of_kin_address" name="next_of_kin_address" maxlength="500"><%= staff.next_of_kin_address || '' %></textarea></div>
+                    </div>
+                </section>
+
+                <section class="card" style="padding:20px;margin-bottom:18px">
+                    <h3 class="section-title">Qualifications</h3>
+                    <p class="help" style="margin-bottom:14px">Add each qualification separately. Qualification certificates are optional and can be uploaded later.</p>
+                    <% if (qualifications.length) { %>
+                        <div class="qualification-list">
+                            <% qualifications.forEach(function(item) { %>
+                                <div class="qualification-summary">
+                                    <strong><%= item.qualification %> — <%= item.course %></strong><br>
+                                    <%= item.institution %> · <%= item.start_month %>/<%= item.start_year %> to <%= item.end_month %>/<%= item.end_year %>
+                                    <% if (item.grade) { %><br>Grade: <%= item.grade %><% } %>
+                                    <% if (item.certificate_filename) { %><br><a href="/staff/files/qualification/<%= item.qualification_id %>" target="_blank" rel="noopener">View certificate</a><% } %>
+                                </div>
+                            <% }); %>
+                        </div>
+                    <% } %>
+                    <div id="qualifications"></div>
+                    <% if (!qualifications.length) { %><p class="help">No qualifications added yet. Select “Add qualification” when you are ready.</p><% } %>
+                    <button class="add-button" type="button" id="add-qualification">+ Add qualification</button>
+                    <template id="qualification-template">
+                        <div class="qualification-entry">
+                            <h4>Qualification <span class="entry-number"></span></h4>
+                            <div class="grid">
+                                <div class="field">
+                                    <label>Qualification / award</label>
+                                    <input name="qualifications[INDEX][qualification]" type="text" list="qualification-options" maxlength="100" placeholder="e.g. SSCE, NCE, OND, HND, BSc, B.Ed" required>
+                                </div>
+                                <div class="field">
+                                    <label>Course / subject</label>
+                                    <input name="qualifications[INDEX][course]" type="text" maxlength="160" required>
+                                </div>
+                                <div class="field wide">
+                                    <label>Institution name</label>
+                                    <input name="qualifications[INDEX][institution]" type="text" maxlength="200" required>
+                                </div>
+                                <div class="field">
+                                    <label>Started — month</label>
+                                    <select name="qualifications[INDEX][start_month]" required>
+                                        <option value="">Month</option>
+                                        <% ['January','February','March','April','May','June','July','August','September','October','November','December'].forEach(function(month,index) { %>
+                                            <option value="<%= index + 1 %>"><%= month %></option>
+                                        <% }); %>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label>Started — year</label>
+                                    <input name="qualifications[INDEX][start_year]" type="number" min="1900" max="<%= new Date().getFullYear() + 5 %>" required>
+                                </div>
+                                <div class="field">
+                                    <label>Finished — month</label>
+                                    <select name="qualifications[INDEX][end_month]" required>
+                                        <option value="">Month</option>
+                                        <% ['January','February','March','April','May','June','July','August','September','October','November','December'].forEach(function(month,index) { %>
+                                            <option value="<%= index + 1 %>"><%= month %></option>
+                                        <% }); %>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label>Finished — year</label>
+                                    <input name="qualifications[INDEX][end_year]" type="number" min="1900" max="<%= new Date().getFullYear() + 5 %>" required>
+                                </div>
+                                <div class="field">
+                                    <label>Grade / classification (optional)</label>
+                                    <input name="qualifications[INDEX][grade]" type="text" maxlength="80">
+                                </div>
+                                <div class="field">
+                                    <label>Certificate file (optional)</label>
+                                    <input name="qualification_document_INDEX" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
+                                </div>
+                            </div>
+                            <button class="remove-entry" type="button">Remove this qualification</button>
+                        </div>
+                    </template>
+                    <datalist id="qualification-options">
+                        <option value="SSCE"><option value="NCE"><option value="OND"><option value="HND">
+                        <option value="BSc"><option value="B.Ed"><option value="BA"><option value="BEng">
+                        <option value="MSc"><option value="M.Ed"><option value="PhD"><option value="Other">
+                    </datalist>
+                </section>
+
+                <button class="submit" type="submit">Save My Profile</button>
+            </form>
+        </section>
+    </main>
+    <script>
+        const stateSelect = document.getElementById('state_of_origin');
+        const lgaSelect = document.getElementById('lga');
+        const ninInput = document.getElementById('nin');
+        const savedLga = <%- JSON.stringify(staff.lga || '') %>;
+        ninInput.addEventListener('input', function() {
+            this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11);
+        });
+        function updateLgas() {
+            const selected = stateSelect.options[stateSelect.selectedIndex];
+            let lgas = [];
+            try { lgas = selected && selected.dataset.lgas ? JSON.parse(selected.dataset.lgas) : []; }
+            catch (error) { lgas = []; }
+            lgaSelect.innerHTML = '<option value="">Select LGA</option>';
+            lgas.forEach(function(lga) {
+                const option = document.createElement('option');
+                option.value = lga;
+                option.textContent = lga;
+                if (lga === savedLga) option.selected = true;
+                lgaSelect.appendChild(option);
+            });
+        }
+        stateSelect.addEventListener('change', updateLgas);
+        updateLgas();
+        const qualificationContainer = document.getElementById('qualifications');
+        const qualificationTemplate = document.getElementById('qualification-template');
+        function renumberQualifications() {
+            Array.from(qualificationContainer.children).forEach(function(entry, position) {
+                entry.querySelector('.entry-number').textContent = String(position + 1);
+                entry.querySelectorAll('[name]').forEach(function(input) {
+                    input.name = input.name
+                        .replace(/qualifications\[\d+\]/, 'qualifications[' + position + ']')
+                        .replace(/qualification_document_\d+/, 'qualification_document_' + position);
+                });
+            });
+        }
+        document.getElementById('add-qualification').addEventListener('click', function() {
+            const index = qualificationContainer.children.length;
+            const fragment = qualificationTemplate.content.cloneNode(true);
+            fragment.querySelector('.entry-number').textContent = String(index + 1);
+            fragment.querySelectorAll('[name]').forEach(function(input) {
+                input.name = input.name.replaceAll('INDEX', String(index));
+            });
+            fragment.querySelector('.remove-entry').addEventListener('click', function() {
+                this.closest('.qualification-entry').remove();
+                renumberQualifications();
+            });
+            qualificationContainer.appendChild(fragment);
+        });
+    </script>
+</body>
+</html>

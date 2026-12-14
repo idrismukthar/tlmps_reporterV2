@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Staff Sign In - TLMPS Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --purple:#3B1C56; --purple-dark:#4A154B; --lilac:#F4F0FA; --border:#E2D4F0; --lemon:#84CC16; --text:#1E1B26; --muted:#6B7280; }
+        * { box-sizing:border-box; margin:0; font-family:'Plus Jakarta Sans',sans-serif; }
+        body { min-height:100vh; display:grid; place-items:center; padding:24px; background:var(--lilac); color:var(--text); }
+        .card { width:min(100%,520px); padding:32px; border:1.5px solid var(--border); border-radius:16px; background:#fff; box-shadow:0 10px 32px rgba(59,28,86,.12); }
+        .brand { display:flex; align-items:center; gap:14px; margin-bottom:26px; }
+        .brand img { width:52px; height:52px; border-radius:50%; object-fit:cover; border:2px solid var(--lemon); }
+        .brand h1 { color:var(--purple); font-size:17px; font-weight:800; }
+        .brand p { margin-top:4px; color:var(--muted); font-size:12px; }
+        h2 { color:var(--purple); font-size:23px; }
+        .intro { margin:7px 0 22px; color:var(--muted); font-size:13px; line-height:1.6; }
+        .alert { margin-bottom:18px; padding:12px 14px; border:1px solid #FCA5A5; border-radius:8px; background:#FEF2F2; color:#991B1B; font-size:13px; font-weight:700; line-height:1.5; }
+        label { display:block; margin:15px 0 6px; color:var(--purple); font-size:12px; font-weight:700; text-transform:uppercase; }
+        input { width:100%; padding:12px; border:1.5px solid var(--border); border-radius:8px; font-size:14px; }
+        input:focus { outline:none; border-color:#6B21A8; box-shadow:0 0 0 3px rgba(107,33,168,.12); }
+        button { width:100%; margin-top:22px; padding:13px; border:0; border-radius:9px; background:var(--purple); color:#fff; font-size:14px; font-weight:800; cursor:pointer; }
+        button:hover { background:var(--lemon); color:var(--purple); }
+        .note { margin-top:18px; padding:12px; border-radius:8px; background:#F8FAFC; color:#475569; font-size:12px; line-height:1.55; }
+        .footer { margin-top:20px; text-align:center; font-size:12px; }
+        a { color:var(--purple); font-weight:700; }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <div class="brand">
+            <img src="/img/tlmps_llogo_compressed.jpg" alt="TLMPS Logo">
+            <div>
+                <h1>The Leaders Memorial Private School</h1>
+                <p>Staff Portal</p>
+            </div>
+        </div>
+        <h2>Staff Sign In</h2>
+        <p class="intro">Enter the phone number and email address registered by the superadmin. First-time access is approved in person.</p>
+        <% if (error) { %><div class="alert" role="alert"><%= error %></div><% } %>
+        <form action="/staff/login" method="POST">
+            <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+            <label for="phone_number">Registered phone number</label>
+            <input id="phone_number" name="phone_number" type="tel" autocomplete="tel" value="<%= phoneNumber || '' %>" required>
+            <label for="email">Registered email address</label>
+            <input id="email" name="email" type="email" autocomplete="email" value="<%= email || '' %>" required>
+            <label for="password">Password (leave blank for first-time setup)</label>
+            <input id="password" name="password" type="password" autocomplete="current-password">
+            <button type="submit">Continue</button>
+        </form>
+        <p class="note">For first-time access, the superadmin must first create your staff record and verify you in person. You will then create your own password.</p>
+        <p class="footer"><a href="/superadmin/login">Superadmin sign in</a></p>
+    </main>
+</body>
+</html>
