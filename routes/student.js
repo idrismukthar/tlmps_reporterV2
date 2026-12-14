@@ -13,6 +13,10 @@ const { resolvePassportUrl } = require("../services/passportStorage");
 const {
   buildAttendanceSummaries,
 } = require("../services/studentAttendanceDetails");
+const {
+  buildSubjectRanks,
+  getSubjectRank,
+} = require("../services/subjectRanking");
 
 const renderLogin = (res, error = null, success = null) =>
   res.render("student/login", { error, success });
@@ -833,17 +837,10 @@ router.get("/view-result/:sessionId/:termId", requireStudent, (req, res) => {
                   (rankingErr, rankingRows) => {
                     const isSenior = /^SSS?/i.test(resultClassName || "");
                     const classRows = rankingErr ? [] : rankingRows || [];
-                    const subjectScores = new Map();
                     const studentTotals = new Map();
 
                     classRows.forEach((row) => {
                       const totalScore = Number(row.total_score || 0);
-                      if (!subjectScores.has(row.subject_id))
-                        subjectScores.set(row.subject_id, []);
-                      subjectScores.get(row.subject_id).push({
-                        admission_no: row.admission_no,
-                        total_score: totalScore,
-                      });
                       if (!studentTotals.has(row.admission_no)) {
                         studentTotals.set(row.admission_no, {
                           total: 0,
@@ -860,25 +857,7 @@ router.get("/view-result/:sessionId/:termId", requireStudent, (req, res) => {
                       );
                     });
 
-                    const rankBySubject = new Map();
-                    subjectScores.forEach((subjectRows, subjectId) => {
-                      const ordered = subjectRows
-                        .slice()
-                        .sort(
-                          (left, right) => right.total_score - left.total_score,
-                        );
-                      const ranks = new Map();
-                      ordered.forEach((row, index) => {
-                        const previous = ordered[index - 1];
-                        ranks.set(
-                          row.admission_no,
-                          previous && previous.total_score === row.total_score
-                            ? ranks.get(previous.admission_no)
-                            : index + 1,
-                        );
-                      });
-                      rankBySubject.set(subjectId, ranks);
-                    });
+                    const rankBySubject = buildSubjectRanks(classRows);
 
                     const classRanking = Array.from(
                       studentTotals.entries(),
@@ -930,11 +909,14 @@ router.get("/view-result/:sessionId/:termId", requireStudent, (req, res) => {
                         exam_score:
                           Number(score.mcq_score || 0) +
                           Number(score.theory_score || 0),
-                        rank: ordinal(
-                          rankBySubject
-                            .get(score.subject_id)
-                            ?.get(student.admission_no) || 0,
-                        ),
+                        rank: (() => {
+                          const rank = getSubjectRank(
+                            rankBySubject,
+                            score.subject_id,
+                            student.admission_no,
+                          );
+                          return rank === undefined ? "-" : ordinal(rank);
+                        })(),
                       }),
                     );
                     const grandTotal = reportScores.reduce(

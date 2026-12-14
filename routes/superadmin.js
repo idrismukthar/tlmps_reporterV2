@@ -32,6 +32,10 @@ const {
   saveStudentProfile,
 } = require("../services/studentEditor");
 const { getSafeSuperadminReturnTo } = require("../services/superadminReturnTo");
+const {
+  buildSubjectRanks,
+  getSubjectRank,
+} = require("../services/subjectRanking");
 const postgresActive =
   process.env.DB_DRIVER === "postgres" || Boolean(process.env.DATABASE_URL);
 
@@ -598,11 +602,8 @@ router.get("/dashboard", (req, res) => {
          WHERE e.session_id = ? AND e.class_name = ? AND e.enrollment_status = 'Enrolled'`,
         [sessionId, termId, sessionId, enrollment.class_name],
       );
-      const subjectRankRows = new Map();
       const studentTotals = new Map();
       classRows.forEach((row) => {
-        if (!subjectRankRows.has(row.subject_id)) subjectRankRows.set(row.subject_id, []);
-        subjectRankRows.get(row.subject_id).push(row);
         if (!studentTotals.has(row.admission_no)) {
           studentTotals.set(row.admission_no, { total: 0, subjects: 0 });
         }
@@ -610,23 +611,7 @@ router.get("/dashboard", (req, res) => {
         studentTotals.get(row.admission_no).total += total;
         studentTotals.get(row.admission_no).subjects += 1;
       });
-      const rankBySubject = new Map();
-      subjectRankRows.forEach((rows, subjectId) => {
-        const ordered = rows.slice().sort((left, right) =>
-          Number(right.total_score) - Number(left.total_score),
-        );
-        const ranks = new Map();
-        ordered.forEach((row, index) => {
-          const previous = ordered[index - 1];
-          ranks.set(
-            row.admission_no,
-            previous && Number(previous.total_score) === Number(row.total_score)
-              ? ranks.get(previous.admission_no)
-              : index + 1,
-          );
-        });
-        rankBySubject.set(subjectId, ranks);
-      });
+      const rankBySubject = buildSubjectRanks(classRows);
       const orderedStudents = Array.from(studentTotals.entries()).sort(
         (left, right) =>
           right[1].total / (right[1].subjects || 1) -
@@ -660,7 +645,11 @@ router.get("/dashboard", (req, res) => {
         subject: score.subject_name,
         exam_score: Number(score.mcq_score || 0) + Number(score.theory_score || 0),
         rank: (() => {
-          const rank = rankBySubject.get(score.subject_id)?.get(admissionNo);
+          const rank = getSubjectRank(
+            rankBySubject,
+            score.subject_id,
+            admissionNo,
+          );
           if (!rank) return "-";
           return `${rank}${rank === 1 ? "st" : rank === 2 ? "nd" : rank === 3 ? "rd" : "th"}`;
         })(),
