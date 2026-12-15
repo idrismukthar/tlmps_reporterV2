@@ -4,9 +4,70 @@ const db = require("../config/db");
 const multer = require("multer");
 const XLSX = require("xlsx");
 
-const uploadExcel = multer({ storage: multer.memoryStorage() });
+const uploadExcel = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+});
 
 const CLASSES = ["JSS1", "JSS2", "JSS3", "SSS1", "SSS2", "SSS3"];
+const buildScorePreview = (rows, allowedAdmissions) => {
+  const normalize = (value) =>
+    String(value)
+      .trim()
+      .toLowerCase()
+      .replace(/[()]/g, "")
+      .replace(/\s+/g, "_");
+  const errors = [];
+  const scores = {};
+
+  rows.forEach((row) => {
+    const values = {};
+    Object.entries(row).forEach(([key, value]) => {
+      values[normalize(key)] = value;
+    });
+    if (Object.values(values).every((value) => String(value).trim() === "")) {
+      return;
+    }
+
+    const admissionNo = String(values.admission_no || "").trim();
+    const ca = Number(values.ca_40_marks);
+    const mcq = Number(values.mcq_30_marks);
+    const theory = Number(values.theory_30_marks);
+    if (!admissionNo || !allowedAdmissions.has(admissionNo)) {
+      errors.push(
+        `Admission ${admissionNo || "(blank)"} is not enrolled in this class and subject.`,
+      );
+      return;
+    }
+    if (Object.prototype.hasOwnProperty.call(scores, admissionNo)) {
+      errors.push(`Admission ${admissionNo} appears more than once.`);
+      return;
+    }
+    if (
+      ![ca, mcq, theory].every(Number.isFinite) ||
+      ca < 0 ||
+      ca > 40 ||
+      mcq < 0 ||
+      mcq > 60 ||
+      theory < 0 ||
+      theory > 60 ||
+      mcq + theory > 60 ||
+      ca + mcq + theory > 100
+    ) {
+      errors.push(
+        `Admission ${admissionNo} has an invalid score. CA must be 0-40, and MCQ + Theory must not exceed 60.`,
+      );
+      return;
+    }
+    scores[admissionNo] = {
+      ca_score: ca,
+      mcq_score: mcq,
+      theory_score: theory,
+    };
+  });
+
+  return { errors, scores };
+};
 const CLASS_PASSWORDS = {
   JSS1: process.env.TLMPS_JSS1_PASS || "tlmpsjunior001",
   JSS2: process.env.TLMPS_JSS2_PASS || "tlmpsjunior002",
@@ -152,14 +213,27 @@ router.get("/scores/:sessionId/:termId", requireTeacher, (req, res) => {
                   class_name,
                 ],
                 (studentsErr, students) => {
+                  if (studentsErr) {
+                    return res.status(500).send("Unable to load the class score sheet.");
+                  }
+                  const previewKey = `${sessionId}:${termId}:${subject_id}`;
+                  const previewScores =
+                    req.session.teacherScorePreviews?.[previewKey] || null;
                   res.render("teacher/scores", {
                     className: class_name,
                     subject,
                     session,
                     term,
-                    students: students || [],
+                    students: (students || []).map((student) => ({
+                      ...student,
+                      ...(previewScores?.[student.admission_no] || {}),
+                    })),
                     query: req.query,
                     readOnly: term.term_status !== "Active",
+                    preview: Boolean(previewScores),
+                    previewCount: previewScores
+                      ? Object.keys(previewScores).length
+                      : 0,
                   });
                 },
               );
@@ -179,6 +253,11 @@ router.post("/scores/:sessionId/:termId", requireTeacher, requireActiveTerm, (re
     `SELECT e.admission_no FROM academic_session_enrollments e JOIN student_subject_selections ss ON ss.admission_no = e.admission_no AND ss.subject_id = ? AND (ss.session_id = e.session_id OR ss.session_id IS NULL) WHERE e.session_id = ? AND e.class_name = ? AND e.enrollment_status = 'Enrolled'`,
     [subject_id, sessionId, class_name],
     (err, allowedRows) => {
+      if (err) {
+        return res.redirect(
+          `/teacher/scores/${sessionId}/${termId}?error=${encodeURIComponent("Unable to validate the class roster. Please try again.")}`,
+        );
+      }
       const allowed = new Set(
         (allowedRows || []).map((row) => row.admission_no),
       );
@@ -244,6 +323,13 @@ router.post("/scores/:sessionId/:termId", requireTeacher, requireActiveTerm, (re
               return res.redirect(
                 `/teacher/scores/${sessionId}/${termId}?error=${encodeURIComponent("Unable to save scores. Please try again.")}`,
               );
+            const previewKey = `${sessionId}:${termId}:${subject_id}`;
+            if (req.session.teacherScorePreviews) {
+              delete req.session.teacherScorePreviews[previewKey];
+              if (!Object.keys(req.session.teacherScorePreviews).length) {
+                delete req.session.teacherScorePreviews;
+              }
+            }
             res.redirect(`/teacher/scores/${sessionId}/${termId}?saved=1`);
           });
         });
@@ -284,90 +370,23 @@ router.post(
         const allowed = new Set(
           (allowedRows || []).map((row) => String(row.admission_no).trim()),
         );
-        const normalize = (value) =>
-          String(value)
-            .trim()
-            .toLowerCase()
-            .replace(/[()]/g, "")
-            .replace(/\s+/g, "_");
-        const importErrors = [];
-        const imported = rows
-          .map((row) => {
-            const values = {};
-            Object.entries(row).forEach(([key, value]) => {
-              values[normalize(key)] = value;
-            });
-            const admissionNo = String(values.admission_no || "").trim();
-            const ca = Number(values.ca_40_marks);
-            const mcq = Number(values.mcq_30_marks);
-            const theory = Number(values.theory_30_marks);
-            if (!allowed.has(admissionNo)) return null;
-            if (
-              ![ca, mcq, theory].every(Number.isFinite) ||
-              ca < 0 ||
-              ca > 40 ||
-              mcq < 0 ||
-              mcq > 60 ||
-              theory < 0 ||
-              theory > 60 ||
-              mcq + theory > 60 ||
-              ca + mcq + theory > 100
-            ) {
-              importErrors.push(
-                `Admission ${admissionNo || "(blank)"} has an invalid score. CA must be 0-40, and MCQ + Theory must not exceed 60.`,
-              );
-              return null;
-            }
-            return [
-              admissionNo,
-              sessionId,
-              termId,
-              subject_id,
-              class_name,
-              ca,
-              mcq,
-              theory,
-              mcq + theory,
-              ca + mcq + theory,
-            ];
-          })
-          .filter(Boolean);
+        const { errors: importErrors, scores: previewScores } =
+          buildScorePreview(rows, allowed);
 
-        if (importErrors.length) {
+        if (importErrors.length || !Object.keys(previewScores).length) {
           return res.redirect(
-            `/teacher/scores/${sessionId}/${termId}?error=${encodeURIComponent(importErrors.slice(0, 3).join(" "))}`,
+            `/teacher/scores/${sessionId}/${termId}?error=${encodeURIComponent(importErrors.slice(0, 3).join(" ") || "No student scores were found in the uploaded spreadsheet.")}`,
           );
         }
-
-        db.serialize(() => {
-          db.run("BEGIN TRANSACTION");
-          const statement = db.prepare(
-            `INSERT INTO student_scores (admission_no, session_id, term_id, subject_id, class_name, ca_score, mcq_score, theory_score, exam_score, total_score)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-             ON CONFLICT(admission_no, session_id, term_id, subject_id) DO UPDATE SET class_name = excluded.class_name, ca_score = excluded.ca_score, mcq_score = excluded.mcq_score, theory_score = excluded.theory_score, exam_score = excluded.exam_score, total_score = excluded.total_score`,
-          );
-          imported.forEach((score) => statement.run(score));
-          statement.finalize((statementError) => {
-            if (statementError) {
-              return db.run("ROLLBACK", () =>
-                res
-                  .status(400)
-                  .send(
-                    `Unable to save uploaded scores: ${statementError.message}`,
-                  ),
-              );
-            }
-            db.run("COMMIT", (commitError) => {
-              if (commitError)
-                return res
-                  .status(500)
-                  .send(
-                    `Unable to save uploaded scores: ${commitError.message}`,
-                  );
-              res.redirect(`/teacher/scores/${sessionId}/${termId}?saved=1`);
-            });
-          });
-        });
+        if (!req.session.teacherScorePreviews) {
+          req.session.teacherScorePreviews = {};
+        }
+        req.session.teacherScorePreviews[
+          `${sessionId}:${termId}:${subject_id}`
+        ] = previewScores;
+        res.redirect(
+          `/teacher/scores/${sessionId}/${termId}?preview=1`,
+        );
       },
     );
   },
@@ -453,5 +472,7 @@ router.get("/scores/:sessionId/:termId/export", requireTeacher, (req, res) => {
     },
   );
 });
+
+router.buildScorePreview = buildScorePreview;
 
 module.exports = router;

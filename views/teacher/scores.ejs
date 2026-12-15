@@ -1,107 +1,107 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="manifest" href="/site.webmanifest">
-    <meta charset="UTF-8">
+<head>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="manifest" href="/site.webmanifest">
+    <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Scores - <%= subject.subject_name %></title>
+    <title>Score entry | <%= subject.subject_name %> | TLMPS</title>
     <style>
-        :root { font-family: "Trebuchet MS", Arial, sans-serif; color: #241b35; background: #f3effb; }
-        * { box-sizing: border-box; }
-        body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 10% 0%, #e7d9ff 0, #f3effb 38%, #eef8e9 100%); }
-        .nav { background: linear-gradient(110deg, #4b237d, #713ca2); color: #fff; padding: 18px max(20px, calc((100% - 1150px) / 2)); display: flex; justify-content: space-between; align-items: center; gap: 12px; box-shadow: 0 8px 26px #4b237d30; }
-        .nav h1 { font-size: 19px; margin: 0; }
-        .nav a { color: #fff; border: 1px solid #ffffff66; border-radius: 999px; padding: 9px 14px; }
-        .wrap { max-width: 1150px; margin: 0 auto; padding: 25px 20px; }
-        .back { color: #4b237d; text-decoration: none; font-weight: bold; }
-        .heading { display: flex; justify-content: space-between; align-items: end; gap: 15px; margin: 20px 0; }
-        .heading h2 { margin: 0 0 6px; color: #321655; }
-        .note { color: #685d74; margin: 0; }
-        .saved { color: #5a9b2f; font-weight: bold; }
-        .score-form { padding: 0; }
-        .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #c8c8c8; background: #fff; }
-        table { width: 100%; min-width: 600px; border-collapse: collapse; }
-        th, td { padding: 5px 6px; border: 1px solid #d8d8d8; text-align: left; white-space: nowrap; }
-        th { background: #eee; color: #241b35; font-size: 13px; font-weight: bold; }
-        th:first-child, th:nth-child(2) { background: #eee; }
-        td:first-child { color: #685d74; font-weight: bold; }
-        td:nth-child(2) { color: #321655; font-weight: bold; }
-        input[type="number"] { width: 58px; height: 32px; padding: 3px; border: 1px solid #aaa; border-radius: 0; font-size: 16px; text-align: center; }
-        input[type="number"]:focus { outline: 2px solid #9b7bc1; border-color: #713ca2; }
-        .total { color: #241b35; font-weight: bold; font-size: 16px; }
-        .score-error { display: none; margin: 10px 0 0; padding: 10px 12px; border-left: 4px solid #c62828; background: #ffebee; color: #8e1b1b; font-weight: bold; }
-        .save { display: block; margin: 12px 0 0 auto; background: #5a9b2f; color: #fff; border: 0; border-radius: 4px; padding: 11px 18px; font-size: 16px; font-weight: bold; cursor: pointer; }
-        .actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
-        .export, .bulk-upload button { background: #246bce; color: #fff; border: 0; border-radius: 4px; padding: 11px 18px; font-size: 16px; font-weight: bold; text-decoration: none; cursor: pointer; }
-        .bulk-upload { display: flex; align-items: center; gap: 18px; margin: 0 0 14px; padding: 12px; background: #ffffffb8; border: 1px solid #d8d8d8; }
-        .bulk-upload form { display: flex; align-items: center; gap: 10px; }
-        .empty { padding: 22px; background: #ffffffb8; border-radius: 12px; }
-        @media (max-width: 680px) {
-            .nav { padding: 14px 16px; }
-            .nav h1 { font-size: 14px; max-width: 75%; }
-            .wrap { padding: 20px 10px; }
-            .heading { display: block; }
-            .heading h2 { font-size: 21px; }
-            .score-form { padding: 0; }
-            table { min-width: 600px; }
-            th, td { padding: 5px 6px; }
-            th { font-size: 12px; }
-            input[type="number"] { width: 58px; height: 38px; font-size: 17px; }
-            .actions { display: grid; grid-template-columns: 1fr 1fr; }
-            .export, .save { width: 100%; height: 50px; margin-top: 12px; text-align: center; }
-            .bulk-upload, .bulk-upload form { display: block; }
-            .bulk-upload input, .bulk-upload button { width: 100%; margin-top: 8px; }
-        }
+        :root{--purple:#3b1c56;--violet:#5c2d91;--lilac:#f4f0fa;--lime:#84cc16;--ink:#1e293b;--muted:#64748b;--line:#e2e8f0}
+        *{box-sizing:border-box}
+        body{margin:0;min-height:100vh;background:radial-gradient(circle at 8% 0%,#e7d9ff 0,transparent 34%),radial-gradient(circle at 95% 95%,#e5f6c9 0,transparent 30%),var(--lilac);font:14px 'Plus Jakarta Sans','Segoe UI',sans-serif;color:var(--ink)}
+        .nav{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px max(20px,calc((100% - 1180px)/2));background:#fff;border-bottom:4px solid var(--purple);box-shadow:0 4px 14px #3b1c5612}
+        .brand{display:flex;align-items:center;gap:11px;min-width:0}.logo{width:42px;height:42px;object-fit:contain}.school{margin:0;color:var(--purple);font-size:13px;font-weight:800}.role{margin:3px 0 0;color:var(--muted);font-size:11px}.nav-actions{display:flex;align-items:center;gap:12px}.assignment{color:var(--violet);font-weight:800}.logout{padding:9px 13px;border:1px solid #ddd0ef;border-radius:9px;color:var(--violet);font-weight:800;text-decoration:none;white-space:nowrap}.logout:hover{background:var(--lilac)}
+        .wrap{max-width:1180px;margin:0 auto;padding:26px 20px 52px}.back{display:inline-flex;align-items:center;gap:8px;color:var(--violet);font-weight:800;text-decoration:none}.back:hover{text-decoration:underline}.heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:18px 0 22px}.heading h1{margin:0;color:var(--purple);font-size:29px;letter-spacing:-.7px}.heading p{margin:7px 0 0;color:var(--muted)}.tag{display:inline-flex;padding:8px 12px;border-radius:999px;background:#fff;border:1px solid #e7ddf3;color:var(--violet);font-size:12px;font-weight:800;white-space:nowrap}
+        .panel{margin:16px 0;padding:17px 19px;border:1px solid #e7ddf3;border-radius:15px;background:#fff;box-shadow:0 8px 24px #3b1c560a}.upload-panel{display:flex;justify-content:space-between;align-items:center;gap:18px}.upload-copy{min-width:180px}.upload-copy h2{margin:0 0 5px;color:var(--purple);font-size:15px}.upload-copy p{margin:0;color:var(--muted);font-size:12px;line-height:1.55}.upload-form{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.file-input{max-width:330px;padding:9px;border:1px solid var(--line);border-radius:9px;background:#faf9fc;font:inherit}.button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 15px;border:0;border-radius:9px;background:var(--purple);color:#fff;font:800 13px 'Plus Jakarta Sans','Segoe UI',sans-serif;text-decoration:none;cursor:pointer}.button:hover{background:var(--violet)}.button.secondary{border:1px solid #ddd0ef;background:#fff;color:var(--violet)}.button.secondary:hover{background:var(--lilac)}.button.save{background:var(--lime);color:#24330b}.button.save:hover{background:#65a30d;color:#fff}
+        .notice{margin:14px 0;padding:13px 15px;border-radius:11px;font-size:13px;line-height:1.5}.notice.error{border:1px solid #fecdd3;background:#fff1f2;color:#9f1239}.notice.success{border:1px solid #bbf7d0;background:#f0fdf4;color:#166534}.notice.preview{border:1px solid #d9c8ed;background:#f8f5fc;color:var(--purple)}.notice strong{font-weight:800}
+        .table-panel{overflow:hidden;padding:0;border:1px solid #e7ddf3;border-radius:15px;background:#fff;box-shadow:0 10px 30px #3b1c5610}.table-top{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 18px;border-bottom:1px solid var(--line)}.table-top h2{margin:0;color:var(--purple);font-size:15px}.table-top span{color:var(--muted);font-size:12px}.table-scroll{overflow:auto;-webkit-overflow-scrolling:touch}table{width:100%;min-width:660px;border-collapse:collapse}th,td{padding:11px 13px;border-bottom:1px solid #edf0f5;text-align:left;white-space:nowrap}th{background:#f8f5fc;color:#5c2d91;font-size:11px;font-weight:800;letter-spacing:.45px;text-transform:uppercase}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fcfbfe}td:first-child{color:var(--purple);font-weight:800}td:nth-child(2){color:#475569}.number-input{width:76px;height:38px;padding:7px 8px;border:1px solid #d8cbe8;border-radius:8px;font:inherit;font-weight:700;font-size:14px;text-align:center}.number-input:focus{outline:0;border-color:var(--violet);box-shadow:0 0 0 3px #eadcff}.number-input:disabled{background:#f8fafc;color:#64748b}.total{font-weight:800;color:var(--purple)}.table-footer{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 18px;border-top:1px solid var(--line);background:#fcfbfe}.footer-note{color:var(--muted);font-size:12px;line-height:1.45}.actions{display:flex;align-items:center;gap:9px}.empty{padding:22px;border:1px dashed #cbb8df;border-radius:14px;background:#ffffffb8;color:var(--muted)}
+        @media(max-width:680px){.nav{padding:10px 13px}.logo{width:36px;height:36px}.school{font-size:11px}.role{font-size:10px}.assignment{display:none}.wrap{padding:19px 12px 35px}.heading{display:block;margin:16px 0}.heading h1{font-size:24px}.tag{margin-top:13px}.panel{padding:14px}.upload-panel{display:block}.upload-copy{margin-bottom:13px}.upload-form{display:grid;grid-template-columns:1fr}.file-input{width:100%;max-width:none}.button{width:100%}.table-top{align-items:flex-start;flex-direction:column;gap:5px}.table-footer{align-items:stretch;flex-direction:column}.actions{display:grid;grid-template-columns:1fr}.number-input{width:68px;height:40px}}
     </style>
 </head>
 <body>
     <nav class="nav">
-        <h1><%= className.slice(0, 3) %> <%= className.slice(3) %> | <%= subject.subject_name %></h1>
-        <a href="/teacher/logout">Logout</a>
+        <div class="brand">
+            <img class="logo" src="/img/tlmps_llogo_compressed_no_bg.png" alt="TLMPS logo">
+            <div>
+                <p class="school">The Leaders Memorial Private School</p>
+                <p class="role">Teacher score portal</p>
+            </div>
+        </div>
+        <div class="nav-actions">
+            <span class="assignment"><%= className.slice(0,3) %> <%= className.slice(3) %> · <%= subject.subject_name %></span>
+            <a class="logout" href="/teacher/logout">Sign out</a>
+        </div>
     </nav>
     <main class="wrap">
-        <a class="back" href="/teacher/dashboard">&larr; Dashboard</a>
-        <div class="heading">
+        <a class="back" href="/teacher/dashboard"><span aria-hidden="true">←</span> Dashboard</a>
+        <section class="heading">
             <div>
-                <h2><%= session.session_name %> | <%= term.term_name %></h2>
+                <h1>Enter student scores</h1>
+                <p><%= session.session_name %> · <%= term.term_name %></p>
             </div>
-            <% if (typeof query !== 'undefined' && query.saved) { %><span class="saved">Scores saved</span><% } %>
-        </div>
+            <span class="tag"><%= className.slice(0,3) %> <%= className.slice(3) %> · <%= subject.subject_name %></span>
+        </section>
+
         <% if (typeof query !== 'undefined' && query.error) { %>
-            <div class="score-error" style="display: block;"><%= query.error %></div>
+            <div class="notice error" role="alert"><%= query.error %></div>
         <% } %>
-        <div class="bulk-upload">
-            <strong>Bulk upload</strong>
-            <form method="POST" action="/teacher/scores/<%= session.session_id %>/<%= term.term_id %>/bulk-upload" enctype="multipart/form-data">
-                <input type="file" name="excel_file" accept=".xlsx,.xls" required>
-                <button type="submit">Upload Excel</button>
-            </form>
-        </div>
+        <% if (typeof query !== 'undefined' && query.saved) { %>
+            <div class="notice success" role="status"><strong>Scores saved.</strong> The submitted scores are now recorded.</div>
+        <% } %>
+        <% if (preview) { %>
+            <div class="notice preview" role="status"><strong>Spreadsheet preview only.</strong> <%= previewCount %> student scores are loaded below and have not been saved. Review or edit them, then choose “Save &amp; Submit Scores” to write them to the database.</div>
+        <% } %>
+        <% if (readOnly) { %>
+            <div class="notice preview" role="status"><strong>View only.</strong> This term is not active, so scores cannot be uploaded or changed.</div>
+        <% } else { %>
+            <section class="panel upload-panel">
+                <div class="upload-copy">
+                    <h2>Upload scores from Excel</h2>
+                    <p>Upload a score sheet to preview its values in the table. Nothing is saved until you submit the reviewed scores below.</p>
+                </div>
+                <form class="upload-form" method="POST" action="/teacher/scores/<%= session.session_id %>/<%= term.term_id %>/bulk-upload" enctype="multipart/form-data">
+                    <input class="file-input" type="file" name="excel_file" accept=".xlsx,.xls" aria-label="Choose Excel score sheet" required>
+                    <button class="button" type="submit">Preview Excel</button>
+                </form>
+            </section>
+        <% } %>
+
         <% if (!students.length) { %>
             <div class="empty">No students in this class are registered for this subject in this session.</div>
         <% } else { %>
             <form class="score-form" method="POST" action="/teacher/scores/<%= session.session_id %>/<%= term.term_id %>">
-                <div class="score-error" id="scoreError" role="alert"></div>
-                <div class="table-scroll">
-                    <table>
-                        <thead><tr><th>Admin No</th><th>Surname</th><th>CA(40)</th><th>MCQ</th><th>Theory</th><th>Total</th></tr></thead>
-                        <tbody>
-                            <% students.forEach((student, index) => { %>
-                                <tr>
-                                    <td><%= student.admission_no %><input type="hidden" name="scores[<%= index %>][admission_no]" value="<%= student.admission_no %>"></td>
-                                    <td><%= student.surname %></td>
-                                    <td><input type="number" name="scores[<%= index %>][ca]" min="0" max="40" step="0.1" value="<%= student.ca_score || '' %>"></td>
-                                    <td><input type="number" name="scores[<%= index %>][mcq]" min="0" max="60" step="0.1" value="<%= student.mcq_score || '' %>"></td>
-                                    <td><input type="number" name="scores[<%= index %>][theory]" min="0" max="60" step="0.1" value="<%= student.theory_score || '' %>"></td>
-                                    <td class="total">0.0</td>
-                                </tr>
-                            <% }) %>
-                        </tbody>
-                    </table>
-                </div>
-                <div class="actions">
-                    <a class="export" href="/teacher/scores/<%= session.session_id %>/<%= term.term_id %>/export">Export Excel</a>
-                    <button class="save" type="submit">Save &amp; Submit Scores</button>
-                </div>
+                <div class="notice error" id="scoreError" role="alert" hidden></div>
+                <section class="table-panel">
+                    <header class="table-top">
+                        <h2>Class score sheet</h2>
+                        <span><%= students.length %> enrolled students · CA / 40 · Exam / 60 · Total / 100</span>
+                    </header>
+                    <div class="table-scroll">
+                        <table>
+                            <thead><tr><th>Admission no.</th><th>Student</th><th>CA / 40</th><th>MCQ</th><th>Theory</th><th>Total / 100</th></tr></thead>
+                            <tbody>
+                                <% students.forEach((student, index) => { %>
+                                    <tr>
+                                        <td><%= student.admission_no %><input type="hidden" name="scores[<%= index %>][admission_no]" value="<%= student.admission_no %>"></td>
+                                        <td><%= student.surname %></td>
+                                        <td><input class="number-input" type="number" name="scores[<%= index %>][ca]" min="0" max="40" step="0.1" value="<%= student.ca_score == null ? '' : student.ca_score %>" aria-label="CA score for <%= student.admission_no %>" <%= readOnly ? 'disabled' : '' %>></td>
+                                        <td><input class="number-input" type="number" name="scores[<%= index %>][mcq]" min="0" max="60" step="0.1" value="<%= student.mcq_score == null ? '' : student.mcq_score %>" aria-label="MCQ score for <%= student.admission_no %>" <%= readOnly ? 'disabled' : '' %>></td>
+                                        <td><input class="number-input" type="number" name="scores[<%= index %>][theory]" min="0" max="60" step="0.1" value="<%= student.theory_score == null ? '' : student.theory_score %>" aria-label="Theory score for <%= student.admission_no %>" <%= readOnly ? 'disabled' : '' %>></td>
+                                        <td class="total">0.0</td>
+                                    </tr>
+                                <% }) %>
+                            </tbody>
+                        </table>
+                    </div>
+                    <footer class="table-footer">
+                        <span class="footer-note"><% if (preview) { %>Preview is not saved yet. Review every row before submitting.<% } else { %>Edits are kept as a local draft until you submit them.<% } %></span>
+                        <div class="actions">
+                            <a class="button secondary" href="/teacher/scores/<%= session.session_id %>/<%= term.term_id %>/export">Export Excel</a>
+                            <% if (!readOnly) { %><button class="button save" type="submit">Save &amp; Submit Scores</button><% } %>
+                        </div>
+                    </footer>
+                </section>
             </form>
         <% } %>
     </main>
@@ -110,11 +110,7 @@
             const inputs = [...row.querySelectorAll('input[type="number"]')];
             const total = row.querySelector('.total');
             const updateTotal = () => {
-                inputs.forEach((input) => {
-                    if (Number(input.value) > Number(input.max)) input.value = input.max;
-                    if (Number(input.value) < 0) input.value = 0;
-                });
-                total.textContent = (Number(inputs[0].value || 0) + Number(inputs[1].value || 0) + Number(inputs[2].value || 0)).toFixed(1);
+                total.textContent = inputs.reduce((sum, input) => sum + (Number(input.value) || 0), 0).toFixed(1);
             };
             inputs.forEach((input) => input.addEventListener('input', updateTotal));
             inputs.forEach((input) => input.addEventListener('wheel', (event) => event.preventDefault(), { passive: false }));
@@ -124,6 +120,9 @@
         const scoreError = document.getElementById('scoreError');
         const draftKey = `score-draft-${location.pathname}`;
         const draft = JSON.parse(localStorage.getItem(draftKey) || '{}');
+        document.querySelector('.upload-form')?.addEventListener('submit', () => {
+            localStorage.removeItem(draftKey);
+        });
         scoreForm?.querySelectorAll('tbody tr').forEach((row) => {
             const admissionNo = row.cells[0].textContent.trim();
             const inputs = [...row.querySelectorAll('input[type="number"]')];
@@ -141,14 +140,19 @@
             const errors = [];
             scoreForm.querySelectorAll('tbody tr').forEach((row) => {
                 const values = [...row.querySelectorAll('input[type="number"]')].map((input) => Number(input.value) || 0);
+                const admissionNo = row.cells[0].textContent.trim();
                 const total = values[0] + values[1] + values[2];
-                if (total > 100) errors.push(`Total score for ${row.cells[0].textContent.trim()} ${row.cells[1].textContent.trim()} is above 100. Please make your correction.`);
-                if (values[1] + values[2] > 60) errors.push(`Exam score for ${row.cells[0].textContent.trim()} ${row.cells[1].textContent.trim()} is above 60. MCQ + Theory must not exceed 60.`);
+                if (values[0] > 40 || values[1] > 60 || values[2] > 60 || total > 100) {
+                    errors.push(`Scores for ${admissionNo} exceed the allowed limits. CA must be 0–40 and total must be no more than 100.`);
+                }
+                if (values[1] + values[2] > 60) {
+                    errors.push(`Exam score for ${admissionNo} is above 60. MCQ + Theory must not exceed 60.`);
+                }
             });
             if (errors.length) {
                 event.preventDefault();
                 scoreError.textContent = errors.join(' ');
-                scoreError.style.display = 'block';
+                scoreError.hidden = false;
                 scoreError.scrollIntoView({ behavior: 'smooth', block: 'center' });
             } else {
                 localStorage.removeItem(draftKey);

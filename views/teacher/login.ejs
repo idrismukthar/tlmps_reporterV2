@@ -15,29 +15,32 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Teacher Login - TLMPS</title>
 	<style>
-		:root { font-family: Arial, sans-serif; color: #17202a; background: #eef3f5; }
-		* { box-sizing: border-box; }
-		body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px; }
-		.card { width: min(100%, 460px); background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 8px 24px #18364218; }
-		h1 { margin: 0 0 8px; color: #0b5d67; }
-		p { color: #66757d; }
-		.field { margin: 18px 0; }
-		label { display: block; font-weight: bold; margin-bottom: 7px; }
-		select, input { width: 100%; padding: 13px; border: 1px solid #c7d1d5; border-radius: 6px; font-size: 16px; }
-		.password-wrap { position: relative; }
-		.password-wrap input { padding-right: 48px; }
-		.password-toggle { position: absolute; top: 50%; right: 8px; width: 36px; height: 36px; border: 0; border-radius: 4px; background: transparent; color: #0b5d67; cursor: pointer; transform: translateY(-50%); font-size: 18px; }
-		.password-toggle:focus-visible { outline: 2px solid #0b7a75; outline-offset: 2px; }
-		.btn { width: 100%; border: 0; border-radius: 6px; background: #0b7a75; color: white; padding: 14px; font-size: 16px; font-weight: bold; cursor: pointer; }
-		.error { padding: 10px; background: #fff0f0; color: #a52828; border-left: 4px solid #d64545; margin: 16px 0; }
-		.back { color: #0b7a75; text-decoration: none; }
+		:root{--purple:#3b1c56;--violet:#5c2d91;--lilac:#f4f0fa;--lime:#84cc16;--ink:#1e293b;--muted:#64748b;--line:#e2e8f0}
+		*{box-sizing:border-box}
+		body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(circle at 8% 8%,#dfd0fb 0,transparent 32%),radial-gradient(circle at 94% 90%,#e2f7b9 0,transparent 28%),var(--lilac);font:15px 'Plus Jakarta Sans','Segoe UI',sans-serif;color:var(--ink)}
+		.card{width:min(100%,480px);padding:38px;background:#fff;border:1px solid #e7ddf3;border-radius:24px;box-shadow:0 22px 55px #3b1c5626}
+		.brand{text-align:center;margin-bottom:28px}.logo{width:76px;height:76px;object-fit:contain}.eyebrow{margin:7px 0;color:#65a30d;font-size:11px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase}
+		h1{margin:0;color:var(--purple);font-size:30px;text-align:center}.sub{margin:9px 0 25px;color:var(--muted);text-align:center;line-height:1.55}
+		.field{margin:18px 0}label{display:block;margin:0 0 7px;color:#475569;font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+		select,input{width:100%;padding:13px 14px;border:1px solid #ddd0ef;border-radius:10px;background:#fff;color:var(--ink);font:inherit}
+		select:focus,input:focus{outline:0;border-color:var(--violet);box-shadow:0 0 0 4px #eadcff}
+		.password-wrap{position:relative}.password-wrap input{padding-right:52px}.password-toggle{position:absolute;top:50%;right:9px;width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:var(--purple);cursor:pointer;transform:translateY(-50%);font-size:18px}.password-toggle:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+		.btn{width:100%;margin-top:8px;padding:14px;border:0;border-radius:10px;background:var(--purple);color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}.btn:hover{background:var(--violet)}
+		.error{padding:12px 14px;border-radius:10px;background:#fff1f2;color:#9f1239;border-left:4px solid #e11d48;margin:16px 0;font-size:13px}
+		.back{display:inline-block;margin-bottom:18px;color:var(--violet);font-weight:700;text-decoration:none}.back:hover{text-decoration:underline}
+		footer{margin-top:22px;color:#94a3b8;font-size:12px;text-align:center}
+		@media(max-width:440px){.card{padding:28px 22px;border-radius:19px}h1{font-size:26px}}
 	</style>
 </head>
 <body>
 	<main class="card">
 		<a class="back" href="/">&larr; Portal home</a>
-		<h1>Teacher Score Entry</h1>
-		<p>Choose your class and subject to enter results.</p>
+		<div class="brand">
+			<img class="logo" src="/img/tlmps_llogo_compressed_no_bg.png" alt="TLMPS logo">
+			<p class="eyebrow">The Leaders Memorial Private School</p>
+			<h1>Teacher Portal</h1>
+			<p class="sub">Sign in to manage your class and submit student results.</p>
+		</div>
 		<% if (error) { %><div class="error"><%= error %></div><% } %>
 		<form method="POST" action="/teacher/login">
 			<div class="field">
@@ -61,10 +64,12 @@
 					<button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false">&#128065;</button>
 				</div>
 			</div>
-			<button class="btn" type="submit">Login to Score Entry</button>
+			<button class="btn" type="submit">Continue to score entry</button>
 		</form>
+		<footer>© <span id="year"></span> The Leaders Memorial Private School</footer>
 	</main>
 	<script>
+		document.getElementById('year').textContent = new Date().getFullYear();
 		const classSelect = document.getElementById('class_name');
 		const subjectSelect = document.getElementById('subject_id');
 		const passwordInput = document.getElementById('password');
