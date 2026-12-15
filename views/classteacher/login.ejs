@@ -1,4 +1,60 @@
-<!DOCTYPE html>
-<html lang="en"><head><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="manifest" href="/site.webmanifest"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Class Teacher Login</title><style>
-body{font-family:Arial,sans-serif;background:#eef3f7;margin:0;min-height:100vh;display:grid;place-items:center}.panel{background:#fff;width:min(420px,calc(100% - 32px));padding:32px;border-radius:10px;box-shadow:0 8px 25px #183b5320}h1{margin-top:0;color:#16425b}label{display:block;font-weight:bold;margin:18px 0 6px}select,input,button{width:100%;box-sizing:border-box;padding:12px;border:1px solid #b8c5cd;border-radius:5px;font:inherit}button{margin-top:22px;background:#176b87;color:#fff;border:0;font-weight:bold;cursor:pointer}.error{background:#fff0f0;color:#a32929;padding:10px;border-radius:5px}
-</style></head><body><main class="panel"><h1>Class Teacher Portal</h1><p>Sign in to manage attendance, conduct, and term remarks.</p><% if (error) { %><div class="error"><%= error %></div><% } %><form method="POST" action="/classteacher/login"><label for="class_name">Assigned class</label><select id="class_name" name="class_name" required><% classes.forEach(className => { %><option value="<%= className %>"><%= className.slice(0, 3) %> <%= className.slice(3) %></option><% }) %></select><label for="password">Password</label><input id="password" name="password" type="password" required><button type="submit">Sign in</button></form></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="manifest" href="/site.webmanifest">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Class Teacher Portal | TLMPS</title>
+    <style>
+        :root{--purple:#3b1c56;--violet:#5c2d91;--lilac:#f4f0fa;--lime:#84cc16;--ink:#1e293b;--muted:#64748b}
+        *{box-sizing:border-box}
+        body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(circle at 8% 8%,#dfd0fb 0,transparent 32%),radial-gradient(circle at 94% 90%,#e2f7b9 0,transparent 28%),var(--lilac);font:15px 'Plus Jakarta Sans','Segoe UI',sans-serif;color:var(--ink)}
+        .panel{width:min(100%,470px);padding:36px;background:#fff;border:1px solid #e7ddf3;border-radius:24px;box-shadow:0 22px 55px #3b1c5626}
+        .brand{text-align:center;margin-bottom:26px}.logo{width:78px;height:78px;object-fit:contain}.eyebrow{margin:8px 0;color:#65a30d;font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase}
+        h1{margin:0;color:var(--purple);font-size:29px}.intro{margin:9px 0 0;color:var(--muted);line-height:1.55}
+        .error{margin:20px 0 4px;padding:12px 14px;border:1px solid #fecdd3;border-left:4px solid #e11d48;border-radius:10px;background:#fff1f2;color:#9f1239;font-size:13px}
+        label{display:block;margin:20px 0 7px;color:#475569;font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+        select,input{width:100%;padding:13px 14px;border:1px solid #ddd0ef;border-radius:10px;background:#fff;color:var(--ink);font:inherit}
+        select:focus,input:focus{outline:0;border-color:var(--violet);box-shadow:0 0 0 4px #eadcff}
+        .password-wrap{position:relative}.password-wrap input{padding-right:52px}.toggle{position:absolute;top:50%;right:8px;width:38px;height:38px;transform:translateY(-50%);border:0;border-radius:8px;background:transparent;color:var(--purple);font-size:18px;cursor:pointer}
+        .submit{width:100%;margin-top:24px;padding:14px;border:0;border-radius:10px;background:var(--purple);color:#fff;font:inherit;font-weight:800;cursor:pointer}.submit:hover{background:var(--violet)}
+        .home{display:block;margin-top:18px;color:var(--violet);font-size:13px;font-weight:700;text-align:center;text-decoration:none}.home:hover{text-decoration:underline}
+        @media(max-width:440px){.panel{padding:29px 22px;border-radius:19px}h1{font-size:25px}}
+    </style>
+</head>
+<body>
+    <main class="panel">
+        <header class="brand">
+            <img class="logo" src="/img/tlmps_llogo_compressed_no_bg.png" alt="TLMPS logo">
+            <p class="eyebrow">The Leaders Memorial Private School</p>
+            <h1>Class Teacher Portal</h1>
+            <p class="intro">Sign in to manage your class attendance, conduct ratings, and term remarks.</p>
+        </header>
+        <% if (error) { %><div class="error" role="alert"><%= error %></div><% } %>
+        <form method="POST" action="/classteacher/login" autocomplete="on">
+            <label for="class_name">Assigned class</label>
+            <select id="class_name" name="class_name" required>
+                <% classes.forEach(className => { %><option value="<%= className %>"><%= className.slice(0, 3) %> <%= className.slice(3) %></option><% }) %>
+            </select>
+            <label for="password">Class password</label>
+            <div class="password-wrap">
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+                <button class="toggle" type="button" aria-label="Show password" aria-pressed="false">◉</button>
+            </div>
+            <button class="submit" type="submit">Sign in to your class</button>
+        </form>
+        <a class="home" href="/">← Back to portal home</a>
+    </main>
+    <script>
+        const password = document.getElementById("password");
+        const toggle = document.querySelector(".toggle");
+        toggle.addEventListener("click", () => {
+            const show = password.type === "password";
+            password.type = show ? "text" : "password";
+            toggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
+            toggle.setAttribute("aria-pressed", String(show));
+        });
+    </script>
+</body>
+</html>

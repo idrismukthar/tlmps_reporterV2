@@ -1,87 +1,169 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="manifest" href="/site.webmanifest">
-    <meta charset="UTF-8">
+<head>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="manifest" href="/site.webmanifest">
+    <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Term Remarks</title>
+    <title>Student Remarks | TLMPS</title>
     <style>
-        body { font-family: Arial, sans-serif; background: #eef3f7; margin: 0; color: #20313b; }
-        .nav { background: #16425b; color: #fff; padding: 16px max(18px, calc((100% - 1200px) / 2)); display: flex; justify-content: space-between; }
-        .nav a { color: #fff; }
-        .wrap { max-width: 1200px; margin: auto; padding: 24px 18px; }
-        .config, .sheet { background: #fff; border: 1px solid #d8e2e8; border-radius: 8px; padding: 20px; margin-bottom: 18px; }
-        .config { display: grid; grid-template-columns: 1fr 1fr 2fr auto; gap: 12px; align-items: end; }
-        label { display: block; font-weight: bold; font-size: 13px; }
-        input, select, textarea, button { box-sizing: border-box; width: 100%; padding: 9px; border: 1px solid #b8c5cd; border-radius: 4px; font: inherit; }
-        textarea { min-width: 220px; resize: vertical; }
-        button { background: #176b87; color: #fff; border: 0; font-weight: bold; cursor: pointer; }
-        .bulk { display: flex; gap: 8px; align-items: end; margin-bottom: 15px; }
-        .bulk > * { flex: 1; }
-        .bulk button { flex: 0 0 auto; width: auto; }
-        .table-scroll { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; min-width: 1200px; }
-        th, td { padding: 10px; border-bottom: 1px solid #e4eaee; text-align: left; vertical-align: top; }
-        th { background: #f1f6f8; }
-        .number { width: 82px; }
-        .save { position: sticky; bottom: 14px; width: auto; padding: 13px 20px; box-shadow: 0 4px 12px #16425b40; }
-        .saved { background: #e6f7eb; color: #166534; padding: 10px; margin-bottom: 15px; border-radius: 4px; }
-        @media (max-width: 800px) { .config { grid-template-columns: 1fr 1fr; } .bulk { display: block; } .bulk > * { margin-top: 8px; } }
+        :root{--purple:#3b1c56;--violet:#5c2d91;--lilac:#f4f0fa;--lime:#84cc16;--ink:#1e293b;--muted:#64748b;--line:#e2e8f0}
+        *{box-sizing:border-box}
+        body{margin:0;min-height:100vh;background:radial-gradient(circle at 8% 0%,#e7d9ff 0,transparent 34%),radial-gradient(circle at 95% 95%,#e5f6c9 0,transparent 30%),var(--lilac);font:14px 'Plus Jakarta Sans','Segoe UI',sans-serif;color:var(--ink)}
+        .nav{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px max(20px,calc((100% - 1120px)/2));background:#fff;border-bottom:4px solid var(--purple);box-shadow:0 4px 14px #3b1c5612}.brand{display:flex;align-items:center;gap:11px}.logo{width:42px;height:42px;object-fit:contain}.school{margin:0;color:var(--purple);font-size:12px;font-weight:800}.context{margin:3px 0 0;color:var(--muted);font-size:11px}.nav-actions{display:flex;align-items:center;gap:10px}.class-pill{padding:8px 11px;border:1px solid #e7ddf3;border-radius:999px;background:var(--lilac);color:var(--violet);font-size:12px;font-weight:800}.nav-link{padding:9px 12px;border:1px solid #ddd0ef;border-radius:9px;color:var(--violet);font-weight:800;text-decoration:none;white-space:nowrap}.nav-link:hover{background:var(--lilac)}
+        .wrap{max-width:1120px;margin:auto;padding:25px 20px 70px}.back{display:inline-flex;gap:7px;align-items:center;color:var(--violet);font-weight:800;text-decoration:none}.back:hover{text-decoration:underline}.page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:17px 0 21px}.eyebrow{margin:0 0 6px;color:#65a30d;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase}.page-heading h1{margin:0;color:var(--purple);font-size:29px;letter-spacing:-.7px}.page-heading p{margin:7px 0 0;color:var(--muted)}.term-pill{padding:9px 13px;border:1px solid #e7ddf3;border-radius:999px;background:#fff;color:var(--violet);font-weight:800;white-space:nowrap}
+        .notice{margin:14px 0;padding:13px 15px;border-radius:11px;font-size:13px;line-height:1.5}.saved{border:1px solid #bbf7d0;background:#f0fdf4;color:#166534}.info{border:1px solid #d9c8ed;background:#f8f5fc;color:var(--purple)}
+        .setup{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:13px;margin:16px 0;padding:17px;border:1px solid #e7ddf3;border-radius:15px;background:#fff;box-shadow:0 8px 22px #3b1c560a}.field label{display:block;margin:0 0 7px;color:#475569;font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}.field input{width:100%;min-height:42px;padding:10px 12px;border:1px solid #ddd0ef;border-radius:9px;background:#fff;color:var(--ink);font:inherit}.field input:focus,.comment:focus{outline:0;border-color:var(--violet);box-shadow:0 0 0 3px #eadcff}.field input[readonly]{background:#f8fafc;color:var(--muted)}.button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 14px;border:0;border-radius:9px;background:var(--purple);color:#fff;font:inherit;font-weight:800;cursor:pointer}.button:hover{background:var(--violet)}.button.subtle{border:1px solid #ddd0ef;background:#fff;color:var(--violet)}.button.subtle:hover{background:var(--lilac)}
+        .bulk-tools{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:18px 0 12px;padding:15px 17px;border:1px solid #e7ddf3;border-radius:14px;background:#fff}.bulk-copy h2{margin:0;color:var(--purple);font-size:14px}.bulk-copy p{margin:5px 0 0;color:var(--muted);font-size:12px}.bulk-actions{display:flex;gap:8px;align-items:center}.bulk-select{min-height:40px;padding:8px 10px;border:1px solid #ddd0ef;border-radius:9px;background:#fff;color:var(--ink);font:inherit}
+        .roster{display:grid;gap:14px;margin:14px 0 24px}.student-card{overflow:hidden;border:1px solid #e7ddf3;border-radius:15px;background:#fff;box-shadow:0 8px 24px #3b1c560a}.student-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 17px;border-bottom:1px solid var(--line);background:linear-gradient(110deg,#fff,#f8f5fc)}.student-name{display:flex;align-items:center;gap:12px;min-width:0}.student-number{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:11px;background:var(--lilac);color:var(--violet);font-size:12px;font-weight:900}.student-name strong{display:block;color:var(--purple);font-size:14px}.student-name span{display:block;margin-top:3px;color:var(--muted);font-size:12px}.attendance{display:flex;gap:8px}.attendance-pill{padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--muted);font-size:11px;font-weight:700;white-space:nowrap}.attendance-pill strong{color:var(--purple)}
+        .student-body{padding:15px 17px}.ratings{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.rating{min-width:0;padding:11px 9px;border:1px solid #eee8f5;border-radius:11px;background:#fdfcff}.rating legend{float:left;width:100%;margin-bottom:9px;color:#475569;font-size:11px;font-weight:800}.rating-options{clear:both;display:flex;justify-content:space-between;gap:4px}.rating-choice{position:relative;display:grid;place-items:center;flex:1;min-width:28px;height:34px;border:1px solid #ddd0ef;border-radius:8px;background:#fff;color:var(--muted);font-size:12px;font-weight:800;cursor:pointer;transition:all .15s}.rating-choice input{position:absolute;width:1px;height:1px;opacity:0}.rating-choice:has(input:checked){border-color:var(--violet);background:var(--purple);color:#fff;box-shadow:0 3px 9px #3b1c5626}.rating-choice:focus-within{outline:3px solid #d9c8ed;outline-offset:2px}.scale-help{margin:9px 0 0;color:var(--muted);font-size:10px;text-align:right}
+        .comment-wrap{margin-top:15px}.comment-label{display:block;margin-bottom:7px;color:#475569;font-size:11px;font-weight:800;letter-spacing:.4px;text-transform:uppercase}.comment{display:block;width:100%;min-height:70px;padding:10px 12px;border:1px solid #ddd0ef;border-radius:10px;resize:vertical;color:var(--ink);font:inherit;line-height:1.5}.comment-hint{margin:5px 0 0;color:var(--muted);font-size:11px}.savebar{position:sticky;bottom:12px;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 15px;border:1px solid #e7ddf3;border-radius:14px;background:#ffffffed;box-shadow:0 8px 24px #3b1c5626;backdrop-filter:blur(12px)}.savebar p{margin:0;color:var(--muted);font-size:12px}.save{min-width:220px;background:var(--lime);color:#26340e}.save:hover{background:#65a30d;color:#fff}.empty{padding:22px;border:1px dashed #cbb8df;border-radius:14px;background:#ffffffb8;color:var(--muted)}
+        @media(max-width:760px){.setup{grid-template-columns:1fr 1fr}.setup .apply-comments{grid-column:1/-1}.ratings{grid-template-columns:repeat(2,minmax(0,1fr))}.rating:last-child{grid-column:1/-1}.bulk-tools{align-items:flex-start;flex-direction:column}.bulk-actions{width:100%}.bulk-select{flex:1}}
+        @media(max-width:540px){.nav{padding:10px 12px}.logo{width:36px;height:36px}.school{font-size:10px}.context{font-size:10px}.class-pill{display:none}.wrap{padding:19px 12px 55px}.page-heading{display:block}.page-heading h1{font-size:24px}.term-pill{display:inline-flex;margin-top:12px}.setup{grid-template-columns:1fr;padding:14px}.setup .apply-comments{grid-column:auto}.bulk-actions{align-items:stretch;flex-direction:column}.student-head{align-items:flex-start;flex-direction:column}.attendance{width:100%}.attendance-pill{flex:1;text-align:center}.student-body{padding:12px}.ratings{gap:7px}.rating{padding:9px 7px}.rating-choice{height:32px}.savebar{align-items:stretch;flex-direction:column}.save{width:100%;min-width:0}.savebar p{text-align:center}}
     </style>
 </head>
 <body>
     <nav class="nav">
-        <strong><%= session.session_name %> | <%= term.term_name %> | <%= className.slice(0, 3) %> <%= className.slice(3) %></strong>
-        <a href="/classteacher/dashboard">Dashboard</a>
+        <div class="brand">
+            <img class="logo" src="/img/tlmps_llogo_compressed_no_bg.png" alt="TLMPS logo">
+            <div><p class="school">The Leaders Memorial Private School</p><p class="context"><%= session.session_name %> · <%= term.term_name %></p></div>
+        </div>
+        <div class="nav-actions">
+            <span class="class-pill"><%= className.slice(0, 3) %> <%= className.slice(3) %></span>
+            <a class="nav-link" href="/classteacher/dashboard">Dashboard</a>
+        </div>
     </nav>
     <main class="wrap">
-        <h1>Attendance and term remarks</h1>
-        <% if (query && query.saved) { %><div class="saved">Class remarks saved successfully.</div><% } %>
+        <a class="back" href="/classteacher/dashboard">← Back to dashboard</a>
+        <header class="page-heading">
+            <div>
+                <p class="eyebrow">Class teacher workspace</p>
+                <h1>Attendance &amp; student remarks</h1>
+                <p>Review attendance, select conduct ratings, and keep each student's existing comment.</p>
+            </div>
+            <span class="term-pill"><%= term.term_name %> · <%= session.session_name %></span>
+        </header>
+
+        <% if (query && query.saved) { %>
+            <div class="notice saved" role="status"><strong>Saved successfully.</strong> Student remarks and ratings have been updated.</div>
+        <% } %>
+        <div class="notice info"><strong>Ratings scale:</strong> 5 = Excellent · 4 = Very good · 3 = Good · 2 = Fair · 1 = Needs improvement. Your current selections are kept when this page loads.</div>
+
         <form method="POST" action="/classteacher/remarks/save" id="remarks-form">
             <input type="hidden" name="session_id" value="<%= session.session_id %>">
             <input type="hidden" name="term_id" value="<%= term.term_id %>">
-            <section class="config">
-                <div><label for="teacher_name">Class teacher name</label><input id="teacher_name" name="teacher_name" value="<%= students[0] ? students[0].teacher_name : '' %>" required></div>
-                <div><label for="days_opened">Days school opened (Automatic)</label><input id="days_opened" type="number" min="0" value="<%= Number(term.live_days_opened || 0) %>" readonly aria-readonly="true" title="Calculated from saved attendance records"></div>
-                <div><label for="default_comment">Default comment</label><input id="default_comment" type="text" placeholder="Comment for rows with empty remarks"></div>
-                <button type="button" id="apply-comments">Apply to empty</button>
-            </section>
-            <section class="sheet">
-                <div class="bulk">
-                    <div><label for="bulk-rating">Set all character ratings</label><select id="bulk-rating"><option value="5">5 - Excellent</option><option value="4">4 - Very good</option><option value="3">3 - Good</option><option value="2">2 - Fair</option><option value="1">1 - Needs improvement</option></select></div>
-                    <button type="button" id="apply-ratings">Set all five ratings</button>
+            <section class="setup" aria-label="Class remark details">
+                <div class="field">
+                    <label for="teacher_name">Class teacher name</label>
+                    <input id="teacher_name" name="teacher_name" value="<%= students[0] ? students[0].teacher_name : '' %>" autocomplete="name" required>
                 </div>
-                <div class="table-scroll">
-                    <table>
-                        <thead><tr><th>Student</th><th>Days present</th><th>Days absent</th><th>Punctuality</th><th>Neatness</th><th>Obedience</th><th>Honesty</th><th>Discipline</th><th>Class teacher remark</th></tr></thead>
-                        <tbody>
-                            <% students.forEach((student, index) => { %>
-                                <tr data-admission-no="<%= student.admission_no %>">
-                                    <td><strong><%= student.admission_no %></strong><br><%= student.surname %>, <%= [student.middle_name, student.last_name].filter(Boolean).join(' ') %><input type="hidden" name="students[<%= index %>][admission_no]" value="<%= student.admission_no %>"></td>
-                                    <td><input class="number present" type="number" value="<%= student.days_present %>" readonly aria-readonly="true"></td>
-                                    <td><input class="number absent" type="number" value="<%= student.days_absent %>" readonly></td>
-                                    <% ["punctuality", "neatness", "obedience", "honesty", "discipline"].forEach((trait) => { %>
-                                        <td><input class="number trait-rating" name="students[<%= index %>][<%= trait %>]" type="number" min="1" max="5" value="<%= student[trait] || 5 %>"></td>
+                <div class="field">
+                    <label for="days_opened">Days school opened</label>
+                    <input id="days_opened" type="number" min="0" value="<%= Number(term.live_days_opened || 0) %>" readonly aria-readonly="true" title="Calculated from saved attendance records">
+                </div>
+                <div>
+                    <button class="button subtle apply-comments" type="button" id="apply-comments">Apply comment to empty only</button>
+                </div>
+                <div class="field" style="grid-column:1/-1;margin:0">
+                    <label for="default_comment">Optional comment for students without one</label>
+                    <input id="default_comment" type="text" placeholder="Existing student comments will not be overwritten">
+                </div>
+            </section>
+
+            <section class="bulk-tools">
+                <div class="bulk-copy">
+                    <h2>Set ratings for the whole class</h2>
+                    <p>This only changes ratings after you choose a value and apply it.</p>
+                </div>
+                <div class="bulk-actions">
+                    <select class="bulk-select" id="bulk-rating" aria-label="Rating to apply to all conduct traits">
+                        <option value="5">5 · Excellent</option>
+                        <option value="4">4 · Very good</option>
+                        <option value="3">3 · Good</option>
+                        <option value="2">2 · Fair</option>
+                        <option value="1">1 · Needs improvement</option>
+                    </select>
+                    <button class="button subtle" type="button" id="apply-ratings">Apply to all</button>
+                </div>
+            </section>
+
+            <% if (!students.length) { %>
+                <div class="empty">There are no enrolled students in this class for this session.</div>
+            <% } else { %>
+                <section class="roster" aria-label="Student remarks">
+                    <% students.forEach((student, index) => { %>
+                        <article class="student-card" data-admission-no="<%= student.admission_no %>">
+                            <header class="student-head">
+                                <div class="student-name">
+                                    <span class="student-number"><%= index + 1 %></span>
+                                    <div>
+                                        <strong><%= [student.surname, student.middle_name, student.last_name].filter(Boolean).join(' ') %></strong>
+                                        <span>Admission no. <%= student.admission_no %></span>
+                                        <input type="hidden" name="students[<%= index %>][admission_no]" value="<%= student.admission_no %>">
+                                    </div>
+                                </div>
+                                <div class="attendance" aria-label="Attendance summary">
+                                    <span class="attendance-pill">Present <strong><%= student.days_present %></strong></span>
+                                    <span class="attendance-pill">Absent <strong><%= student.days_absent %></strong></span>
+                                </div>
+                            </header>
+                            <div class="student-body">
+                                <div class="ratings">
+                                    <% [
+                                        ["punctuality", "Punctuality"],
+                                        ["neatness", "Neatness"],
+                                        ["obedience", "Obedience"],
+                                        ["honesty", "Honesty"],
+                                        ["discipline", "Discipline"],
+                                    ].forEach(([trait, label]) => { %>
+                                        <fieldset class="rating">
+                                            <legend><%= label %></legend>
+                                            <div class="rating-options">
+                                                <% [1, 2, 3, 4, 5].forEach((value) => { %>
+                                                    <label class="rating-choice" title="<%= value %> out of 5">
+                                                        <input type="radio" name="students[<%= index %>][<%= trait %>]" value="<%= value %>" <%= Number(student[trait]) === value ? 'checked' : '' %> required>
+                                                        <span><%= value %></span>
+                                                    </label>
+                                                <% }) %>
+                                            </div>
+                                        </fieldset>
                                     <% }) %>
-                                    <td><textarea name="students[<%= index %>][teacher_comment]" rows="2"><%= student.teacher_comment %></textarea></td>
-                                </tr>
-                            <% }) %>
-                        </tbody>
-                    </table>
+                                </div>
+                                <p class="scale-help">Choose one score per quality · 1 = Needs improvement · 5 = Excellent</p>
+                                <div class="comment-wrap">
+                                    <label class="comment-label" for="comment-<%= index %>">Class teacher's comment</label>
+                                    <textarea class="comment" id="comment-<%= index %>" name="students[<%= index %>][teacher_comment]" rows="2" placeholder="Add a comment for this student"><%= student.teacher_comment %></textarea>
+                                    <p class="comment-hint">The comment currently shown is kept unless you edit it.</p>
+                                </div>
+                            </div>
+                        </article>
+                    <% }) %>
+                </section>
+                <div class="savebar">
+                    <p>Review ratings and existing comments before saving.</p>
+                    <button class="button save" type="submit">Save class remarks</button>
                 </div>
-            </section>
-            <button class="save" type="submit">Save class remarks and attendance</button>
+            <% } %>
         </form>
     </main>
     <script>
         const form = document.getElementById("remarks-form");
         const draftKey = `class-teacher-draft-${location.pathname}`;
+        const ratingTraits = ["punctuality", "neatness", "obedience", "honesty", "discipline"];
+
+        function rowValues(row) {
+            const values = {};
+            ratingTraits.forEach((trait) => {
+                values[trait] = row.querySelector(`input[name$="[${trait}]"]:checked`)?.value || "";
+            });
+            values.teacher_comment = row.querySelector("textarea[name$='[teacher_comment]']").value;
+            return values;
+        }
 
         function saveDraft() {
             const values = {};
-            form.querySelectorAll("tbody tr").forEach((row) => {
-                values[row.dataset.admissionNo] = Array.from(row.querySelectorAll("input, textarea"))
-                    .filter((field) => !field.type || field.type !== "hidden")
-                    .map((field) => field.value);
+            form.querySelectorAll(".student-card").forEach((row) => {
+                values[row.dataset.admissionNo] = rowValues(row);
             });
             values._teacherName = document.getElementById("teacher_name").value;
             values._defaultComment = document.getElementById("default_comment").value;
@@ -93,26 +175,46 @@
             if (!draft) return;
             if (draft._teacherName !== undefined) document.getElementById("teacher_name").value = draft._teacherName;
             if (draft._defaultComment !== undefined) document.getElementById("default_comment").value = draft._defaultComment;
-            document.querySelectorAll("tbody tr").forEach((row) => {
+            document.querySelectorAll(".student-card").forEach((row) => {
                 const values = draft[row.dataset.admissionNo];
                 if (!values) return;
-                row.querySelectorAll("input, textarea").forEach((field) => {
-                    if (field.type !== "hidden" && values.length) field.value = values.shift();
+                if (Array.isArray(values)) {
+                    ratingTraits.forEach((trait, index) => {
+                        const value = values[index + 2];
+                        const radio = row.querySelector(`input[name$="[${trait}]"][value="${value}"]`);
+                        if (radio) radio.checked = true;
+                    });
+                    const comment = row.querySelector("textarea[name$='[teacher_comment]']");
+                    if (values[7] !== undefined && comment) comment.value = values[7];
+                    return;
+                }
+                ratingTraits.forEach((trait) => {
+                    const radio = row.querySelector(`input[name$="[${trait}]"][value="${values[trait]}"]`);
+                    if (radio) radio.checked = true;
                 });
+                const comment = row.querySelector("textarea[name$='[teacher_comment]']");
+                if (values.teacher_comment !== undefined && comment) comment.value = values.teacher_comment;
             });
         }
 
-        form.addEventListener("input", () => { saveDraft(); });
-        document.querySelectorAll('input[type="number"]').forEach((input) => input.addEventListener("wheel", (event) => event.preventDefault(), { passive: false }));
+        form.addEventListener("input", saveDraft);
+        form.addEventListener("change", saveDraft);
         document.getElementById("apply-comments").addEventListener("click", () => {
             const comment = document.getElementById("default_comment").value.trim();
             if (!comment) return;
-            document.querySelectorAll("textarea").forEach((field) => { if (!field.value.trim()) field.value = comment; });
+            document.querySelectorAll(".student-card textarea").forEach((field) => {
+                if (!field.value.trim()) field.value = comment;
+            });
             saveDraft();
         });
         document.getElementById("apply-ratings").addEventListener("click", () => {
             const rating = document.getElementById("bulk-rating").value;
-            document.querySelectorAll(".trait-rating").forEach((field) => { field.value = rating; });
+            document.querySelectorAll(".student-card").forEach((row) => {
+                ratingTraits.forEach((trait) => {
+                    const option = row.querySelector(`input[name$="[${trait}]"][value="${rating}"]`);
+                    if (option) option.checked = true;
+                });
+            });
             saveDraft();
         });
         form.addEventListener("submit", () => localStorage.removeItem(draftKey));

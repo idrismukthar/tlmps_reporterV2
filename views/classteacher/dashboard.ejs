@@ -1,4 +1,76 @@
-<!DOCTYPE html>
-<html lang="en"><head><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="manifest" href="/site.webmanifest"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Class Teacher Dashboard</title><style>
-body{font-family:Arial,sans-serif;background:#eef3f7;margin:0;color:#20313b}.nav{background:#16425b;color:#fff;padding:18px max(18px,calc((100% - 1050px)/2));display:flex;justify-content:space-between;align-items:center}.nav a{color:#fff}.wrap{max-width:1050px;margin:auto;padding:30px 18px}.sessions{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}.session{background:#fff;border:1px solid #d8e2e8;border-radius:8px;padding:20px}.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.term{display:flex;flex-direction:column;gap:10px;padding:14px 8px;text-align:center;background:#e8f4f6;color:#16425b;text-decoration:none;border-radius:5px}.term a{font-weight:bold;color:#176b87}.empty{background:#fff;padding:20px;border-radius:8px}
-</style></head><body><nav class="nav"><strong>Class Teacher | <%= className.slice(0, 3) %> <%= className.slice(3) %></strong><a href="/classteacher/logout">Logout</a></nav><main class="wrap"><h1>Academic sessions</h1><% if (!sessions.length) { %><div class="empty">No academic sessions have been created yet.</div><% } %><section class="sessions"><% sessions.forEach(session => { %><article class="session"><h2><%= session.session_name %></h2><div class="terms"><% (termsBySession[session.session_id] || []).forEach(term => { %><% if (term.term_status === 'Active') { %><div class="term"><strong><%= term.term_name %></strong><a href="/classteacher/attendance/<%= session.session_id %>/<%= term.term_id %>">Mark attendance</a><a href="/classteacher/remarks/<%= session.session_id %>/<%= term.term_id %>">Term remarks</a></div><% } else { %><div class="term" style="opacity:.5;cursor:not-allowed;"><%= term.term_name %><br><small><%= term.term_status %></small></div><% } %><% }) %></div></article><% }) %></section></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="manifest" href="/site.webmanifest">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Class Teacher Dashboard | TLMPS</title>
+    <style>
+        :root{--purple:#3b1c56;--violet:#5c2d91;--lilac:#f4f0fa;--lime:#84cc16;--ink:#1e293b;--muted:#64748b;--line:#e2e8f0}
+        *{box-sizing:border-box}
+        body{margin:0;min-height:100vh;background:radial-gradient(circle at 8% 0%,#e7d9ff 0,transparent 34%),radial-gradient(circle at 95% 95%,#e5f6c9 0,transparent 30%),var(--lilac);font:14px 'Plus Jakarta Sans','Segoe UI',sans-serif;color:var(--ink)}
+        .nav{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px max(20px,calc((100% - 1120px)/2));background:#fff;border-bottom:4px solid var(--purple);box-shadow:0 4px 14px #3b1c5612}
+        .brand{display:flex;align-items:center;gap:11px}.logo{width:44px;height:44px;object-fit:contain}.school{margin:0;color:var(--purple);font-size:13px;font-weight:800}.role{margin:3px 0 0;color:var(--muted);font-size:11px}.nav-right{display:flex;align-items:center;gap:12px}.class-pill{padding:8px 12px;border:1px solid #e7ddf3;border-radius:999px;background:var(--lilac);color:var(--violet);font-weight:800}.logout{padding:9px 13px;border:1px solid #ddd0ef;border-radius:9px;color:var(--violet);font-weight:800;text-decoration:none}.logout:hover{background:var(--lilac)}
+        .wrap{max-width:1120px;margin:auto;padding:34px 20px 56px}.intro{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:24px}.intro h1{margin:0;color:var(--purple);font-size:30px;letter-spacing:-.7px}.intro p{margin:8px 0 0;color:var(--muted);line-height:1.55}.eyebrow{margin:0 0 6px;color:#65a30d;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+        .sessions{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:18px}.session{overflow:hidden;border:1px solid #e7ddf3;border-radius:17px;background:#fff;box-shadow:0 12px 30px #3b1c5610}.session-head{padding:18px 20px;border-bottom:1px solid var(--line);background:linear-gradient(110deg,#fff,#f8f5fc)}.session-head span{display:block;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}.session h2{margin:5px 0 0;color:var(--purple);font-size:20px}.terms{display:grid;gap:11px;padding:16px}
+        .term{padding:13px;border:1px solid var(--line);border-radius:12px;background:#fff}.term-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}.term-name{color:var(--purple);font-weight:800}.status{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:11px;font-weight:700}.dot{width:7px;height:7px;border-radius:50%;background:#94a3b8}.active .dot{background:var(--lime)}.active .status{color:#4d7c0f}.links{display:grid;grid-template-columns:1fr 1fr;gap:8px}.action{display:flex;align-items:center;justify-content:center;min-height:40px;padding:8px;border:1px solid #ddd0ef;border-radius:9px;color:var(--violet);font-size:12px;font-weight:800;text-align:center;text-decoration:none;transition:background .15s,border .15s}.action:hover,.action:focus-visible{outline:0;border-color:#b99bd5;background:#f8f5fc}.locked{background:#f8fafc}.empty{padding:22px;border:1px dashed #cbb8df;border-radius:15px;background:#ffffffb8;color:var(--muted)}
+        @media(max-width:600px){.nav{padding:10px 14px}.logo{width:38px;height:38px}.school{font-size:11px}.role{font-size:10px}.class-pill{font-size:12px}.wrap{padding:25px 14px 40px}.intro{display:block}.intro h1{font-size:26px}.sessions{grid-template-columns:1fr}}
+    </style>
+</head>
+<body>
+    <nav class="nav">
+        <div class="brand">
+            <img class="logo" src="/img/tlmps_llogo_compressed_no_bg.png" alt="TLMPS logo">
+            <div><p class="school">The Leaders Memorial Private School</p><p class="role">Class teacher workspace</p></div>
+        </div>
+        <div class="nav-right">
+            <span class="class-pill"><%= className.slice(0, 3) %> <%= className.slice(3) %></span>
+            <a class="logout" href="/classteacher/logout">Sign out</a>
+        </div>
+    </nav>
+    <main class="wrap">
+        <section class="intro">
+            <div>
+                <p class="eyebrow">Your class workspace</p>
+                <h1>Academic sessions</h1>
+                <p>Choose an active term to record attendance or complete student remarks.</p>
+            </div>
+        </section>
+        <% if (!sessions.length) { %>
+            <div class="empty">No academic sessions have been created yet.</div>
+        <% } %>
+        <section class="sessions" aria-label="Academic sessions">
+            <% sessions.forEach(session => { %>
+                <article class="session">
+                    <header class="session-head"><span>Academic session</span><h2><%= session.session_name %></h2></header>
+                    <div class="terms">
+                        <% (termsBySession[session.session_id] || []).forEach(term => { %>
+                            <% if (term.term_status === 'Active') { %>
+                                <div class="term active">
+                                    <div class="term-top">
+                                        <span class="term-name"><%= term.term_name %></span>
+                                        <span class="status"><span class="dot"></span>Active</span>
+                                    </div>
+                                    <div class="links">
+                                        <a class="action" href="/classteacher/attendance/<%= session.session_id %>/<%= term.term_id %>">Mark attendance</a>
+                                        <a class="action" href="/classteacher/remarks/<%= session.session_id %>/<%= term.term_id %>">Student remarks</a>
+                                    </div>
+                                </div>
+                            <% } else { %>
+                                <div class="term locked">
+                                    <div class="term-top">
+                                        <span class="term-name"><%= term.term_name %></span>
+                                        <span class="status"><span class="dot"></span><%= term.term_status %></span>
+                                    </div>
+                                    <span class="status">Actions are available when the term is active.</span>
+                                </div>
+                            <% } %>
+                        <% }) %>
+                    </div>
+                </article>
+            <% }) %>
+        </section>
+    </main>
+</body>
+</html>
