@@ -662,8 +662,9 @@ router.get("/dashboard", (req, res) => {
       const currentAvg = totalSubjects
         ? ((grandTotal / (totalSubjects * 100)) * 100).toFixed(1)
         : "0.0";
+      const currentGpa = studentRoutes.calculateGpa(scores);
       const historyRows = await allRows(
-        `SELECT t.term_name, t.term_number, sc.total_score, sc.score_id, sub.unit_weight
+        `SELECT t.term_id, t.term_name, t.term_number, sc.total_score, sc.score_id, sub.unit_weight
          FROM academic_terms t
          JOIN student_subject_selections ss ON ss.admission_no = ? AND (ss.session_id = ? OR ss.session_id IS NULL)
          JOIN subjects sub ON sub.subject_id = ss.subject_id
@@ -672,6 +673,32 @@ router.get("/dashboard", (req, res) => {
          WHERE t.session_id = ? ORDER BY t.term_number ASC`,
         [admissionNo, sessionId, admissionNo, sessionId, sessionId],
       );
+      const currentTermOrder = studentRoutes.termOrder(enrollment.term_name);
+      const historyByTerm = new Map();
+      historyRows.forEach((row) => {
+        if (!historyByTerm.has(row.term_id)) historyByTerm.set(row.term_id, []);
+        historyByTerm.get(row.term_id).push(row);
+      });
+      const cumulativeGpaStats = Array.from(historyByTerm.values())
+        .map((rows) => ({
+          termName: rows[0].term_name,
+          stats: studentRoutes.calculateGpa(rows),
+        }))
+        .filter((entry) => entry.stats.units > 0)
+        .filter(
+          (entry) =>
+            studentRoutes.termOrder(entry.termName) <= currentTermOrder,
+        )
+        .reduce(
+          (total, entry) => ({
+            qualityPoints: total.qualityPoints + entry.stats.qualityPoints,
+            units: total.units + entry.stats.units,
+          }),
+          { qualityPoints: 0, units: 0 },
+        );
+      const cumulativeGpa = cumulativeGpaStats.units
+        ? cumulativeGpaStats.qualityPoints / cumulativeGpaStats.units
+        : null;
       const termAverages = new Map();
       historyRows.forEach((row) => {
         if (row.score_id == null) return;
@@ -727,8 +754,8 @@ router.get("/dashboard", (req, res) => {
         t1Avg: firstTermAverage,
         t2Avg: secondTermAverage,
         cumulativeAvg,
-        gpa: null,
-        cgpa: null,
+        gpa: currentGpa.value,
+        cgpa: cumulativeGpa,
         position: classPosition,
         promoMsg,
         resultStatus: null,

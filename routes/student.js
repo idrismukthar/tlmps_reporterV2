@@ -1183,5 +1183,7 @@ router.get("/view-result/:sessionId/:termId", requireStudent, (req, res) => {
 
 router.buildSessionPerformance = buildSessionPerformance;
 router.buildPrincipalRemark = buildPrincipalRemark;
+router.calculateGpa = calculateGpa;
+router.termOrder = termOrder;
 
 module.exports = router;

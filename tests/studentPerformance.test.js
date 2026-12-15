@@ -73,6 +73,26 @@ assert.equal(Number(built[0].terms[1].gpa), 2.75);
 assert.equal(Number(built[0].cgpa), 3.63);
 assert.equal(built[1].class_name, "SSS2");
 assert.equal(Number(built[1].cgpa), 5);
+assert.equal(
+  Number(
+    studentRoutes
+      .calculateGpa([
+        { score_id: 1, unit_weight: 1, total_score: 80 },
+        { score_id: 2, unit_weight: 2, total_score: 70 },
+      ])
+      .value.toFixed(2),
+  ),
+  4.33,
+  "GPA should use the same weighted grade-point calculation",
+);
+assert.equal(
+  studentRoutes.calculateGpa([
+    { score_id: 1, unit_weight: 1, total_score: 80 },
+    { score_id: null, unit_weight: 1, total_score: 0 },
+  ]).value,
+  null,
+  "GPA must remain unavailable until all selected subjects have scores",
+);
 
 const historicalClasses = ["JSS1", "JSS2", "JSS3", "SSS1", "SSS2", "SSS3"];
 const historicalClassRows = historicalClasses.flatMap((className, index) => [
